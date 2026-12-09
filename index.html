@@ -336,8 +336,8 @@ footer b{color:#fff}
       </div>
     </div>
     <aside class="countdown-card" aria-label="報名截止倒數">
-      <h3>報名截止倒數</h3>
-      <div class="sub">截止時間：116 年 1 月 2 日（星期六）17:00</div>
+      <h3 id="cdTitle">報名截止倒數</h3>
+      <div class="sub" id="cdSub">截止時間：116 年 1 月 7 日（星期四）17:00</div>
       <div class="cd" id="countdown">
         <div><b id="cdD">--</b><small>天</small></div>
         <div><b id="cdH">--</b><small>時</small></div>
@@ -364,7 +364,7 @@ footer b{color:#fff}
     </div>
     <div class="timeline">
       <div class="tl"><div class="dot">1</div><h4>線上報名</h4><div class="date">115.12.18（五）09:00 起</div><p>於本平台填寫履歷、自傳並上傳照片與 PDF 檢附資料</p></div>
-      <div class="tl hl"><div class="dot">2</div><h4>報名截止</h4><div class="date">116.01.02（六）17:00</div><p>逾期不受理，請提早完成報名</p></div>
+      <div class="tl hl"><div class="dot">2</div><h4>報名截止</h4><div class="date">116.01.07（四）17:00</div><p>逾期不受理，請提早完成報名</p></div>
       <div class="tl hl"><div class="dot">3</div><h4>口試甄選</h4><div class="date">116.01.24（日）</div><p>口試 100%，可於報名時選擇上午／下午時段</p></div>
       <div class="tl"><div class="dot">4</div><h4>開始訓練</h4><div class="date">116.08.01</div><p>雙主修應屆生待通過醫師第二階段考試後起訓</p></div>
     </div>
@@ -446,7 +446,8 @@ footer b{color:#fff}
       <p>可自由切換各步驟，先瀏覽所有需填寫的內容並事先準備；填寫內容會自動暫存，最後「確認送出」時才會檢查必填欄位。標示 <span style="color:var(--err)">*</span> 為必填。</p>
     </div>
 
-    <div class="note warn closed-banner" id="closedBanner">本年度報名已於 116 年 1 月 2 日（星期六）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
+    <div class="note closed-banner" id="notOpenBanner">報名將於 <b>115 年 12 月 18 日（星期五）09:00</b> 開放送出。目前可先瀏覽各步驟、事先填寫（內容會自動暫存於本機瀏覽器），開放後即可確認送出。</div>
+    <div class="note warn closed-banner" id="closedBanner">本年度報名已於 116 年 1 月 7 日（星期四）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
 
     <form class="form-shell" id="appForm" novalidate autocomplete="on">
       <div class="stepper" id="stepper" role="tablist">
@@ -735,7 +736,7 @@ footer b{color:#fff}
     <details><summary>PGY2 分組如何甄選？</summary>
       <p>PGY2 分組（內／外／婦／兒組）以本院 PGY1 為優先甄選，於隔年 3–4 月進行各組志願選填，由科部甄選決定。</p></details>
     <details><summary>可以寄送紙本資料嗎？</summary>
-      <p>不行。本院採線上報名方式收取履歷，恕不收取任何紙本資料，請於 116 年 1 月 2 日（星期六）17:00 前於本平台完成報名，逾期不受理。</p></details>
+      <p>不行。本院採線上報名方式收取履歷，恕不收取任何紙本資料，請於 116 年 1 月 7 日（星期四）17:00 前於本平台完成報名，逾期不受理。</p></details>
     <details><summary>資料不實的處理方式？</summary>
       <p>所附資格證明文件如有偽造、變造或不實等情事者，將通報衛生福利部取消其應考資格及錄取資格。</p></details>
     <details><summary>可以分次填寫嗎？</summary>
@@ -775,7 +776,8 @@ footer b{color:#fff}
    ========================================================= */
 const CONFIG = {
   submitEndpoint: '',
-  deadline: '2027-01-02T17:00:00+08:00',   // 民國 116 年 1 月 2 日 17:00（台灣時間）
+  openAt:   '2026-12-18T09:00:00+08:00',   // 民國 115 年 12 月 18 日 09:00 開放送出（台灣時間）
+  deadline: '2027-01-07T17:00:00+08:00',   // 民國 116 年 1 月 7 日 17:00 截止（台灣時間）
   photoMaxMB: 5,
   pdfMaxMB: 50,
   essayMax: 1200,
@@ -794,16 +796,42 @@ $('#menuBtn').addEventListener('click', e => {
 $$('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('open')));
 
 /* ---------- 倒數 / 截止 ---------- */
+const openAt = new Date(CONFIG.openAt).getTime();
 const deadline = new Date(CONFIG.deadline).getTime();
 const isClosed = () => Date.now() >= deadline;
+const notOpen = () => Date.now() < openAt;
+let phase = '';
+function setPhase(){
+  const ph = isClosed() ? 'closed' : notOpen() ? 'before' : 'open';
+  if (ph === phase) return; phase = ph;
+  const sb = $('#submitBtn');
+  if (ph === 'before'){
+    $('#statusBadge').textContent = '115.12.18 09:00 開放報名';
+    $('.badge i').style.background = '#90caf9';
+    $('#cdTitle').textContent = '距離開放報名';
+    $('#cdSub').textContent = '開放時間：115 年 12 月 18 日（星期五）09:00';
+    $('#notOpenBanner').classList.add('show');
+    sb.disabled = true; sb.lastChild.textContent = '115.12.18 09:00 開放送出';
+  } else if (ph === 'open'){
+    $('#statusBadge').textContent = '報名受理中';
+    $('.badge i').style.background = '';
+    $('#cdTitle').textContent = '報名截止倒數';
+    $('#cdSub').textContent = '截止時間：116 年 1 月 7 日（星期四）17:00';
+    $('#notOpenBanner').classList.remove('show');
+    sb.disabled = false; sb.lastChild.textContent = '確認送出報名';
+  } else {
+    $('#notOpenBanner').classList.remove('show');
+    lockForm();
+  }
+}
 function tick(){
-  let diff = Math.max(0, deadline - Date.now());
+  setPhase();
+  let diff = Math.max(0, (phase === 'before' ? openAt : deadline) - Date.now());
   const d = Math.floor(diff/864e5); diff%=864e5;
   const h = Math.floor(diff/36e5); diff%=36e5;
   const m = Math.floor(diff/6e4); const s = Math.floor(diff%6e4/1e3);
   $('#cdD').textContent = d; $('#cdH').textContent = String(h).padStart(2,'0');
   $('#cdM').textContent = String(m).padStart(2,'0'); $('#cdS').textContent = String(s).padStart(2,'0');
-  if (isClosed()) lockForm();
 }
 function lockForm(){
   $('#statusBadge').textContent = '報名已截止';
@@ -1118,6 +1146,7 @@ let lastSerial = '';
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (isClosed()) return toast('報名已截止，無法送出');
+  if (notOpen()) return toast('報名將於 115 年 12 月 18 日（星期五）09:00 開放送出');
   const bad = [...Array(total).keys()].filter(k => !validateStep(k));
   if (bad.length){
     go(bad[0], false);
@@ -1149,7 +1178,7 @@ form.addEventListener('submit', async e => {
   } catch(err){
     toast('送出失敗，請確認網路連線後再試一次；若持續失敗請聯絡教學部。');
     console.error(err);
-  } finally { btn.disabled = false; btn.classList.remove('loading'); }
+  } finally { btn.disabled = notOpen() || isClosed(); btn.classList.remove('loading'); }
 });
 $('#closeModal').addEventListener('click', () => $('#doneModal').classList.remove('show'));
 

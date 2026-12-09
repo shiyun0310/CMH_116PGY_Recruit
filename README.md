@@ -11,4 +11,4 @@
 `index.html` 內 `CONFIG.submitEndpoint` 目前為空白（示範模式，資料不會上傳）。
 請填入可接收 `multipart/form-data` 的後端收件網址；送出內容包含所有欄位、`photo`（照片）、`pdf`（檢附資料）、`serial`（報名序號）。
 
-報名截止時間設定於 `CONFIG.deadline`（116/1/2 17:00 台灣時間），時間到會自動關閉表單。
+開放與截止時間設定於 `CONFIG.openAt`（115/12/18 09:00）與 `CONFIG.deadline`（116/1/7 17:00，台灣時間）：開放前可瀏覽與暫存但不能送出，截止後自動關閉表單。
