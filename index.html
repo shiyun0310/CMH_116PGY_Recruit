@@ -681,14 +681,15 @@ footer b{color:#fff}
                 <input type="file" id="pdf" accept="application/pdf,.pdf" aria-label="上傳 PDF">
                 <div class="ic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M12 18v-6M9 15l3-3 3 3"/></svg></div>
                 <b>點擊或拖曳 PDF 檔至此</b>
-                <small>僅限 1 個 PDF 檔，大小 20 MB 以內；建議檔名：姓名_PGY檢附資料.pdf</small>
+                <small>僅限 1 個 PDF 檔，大小 50 MB 以內；建議檔名：姓名_PGY檢附資料.pdf</small>
               </div>
               <div class="file-ok" id="pdfOk">
                 <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#1b8a5a" stroke-width="2"><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><path d="M14 2v6h6M9 15l2 2 4-4"/></svg>
                 <div class="nm" id="pdfName"></div>
                 <button type="button" id="pdfRemove">移除</button>
               </div>
-              <div class="err" id="pdfErr">請上傳 PDF 檔（20MB 以內）</div>
+              <div class="note" style="margin-top:12px">💡 <b>檔案太大怎麼辦？</b>照片較多時 PDF 容易超過上限，建議：①照片以手機「中」或「大」尺寸拍攝即可，不需原始高畫質；②掃描文件使用 150–200 dpi；③合併後可用 PDF 壓縮工具（如 Adobe Acrobat 線上壓縮、iLovePDF）縮小檔案，壓縮後畫質仍足以辨識。</div>
+              <div class="err" id="pdfErr">請上傳 PDF 檔（50MB 以內）</div>
             </div>
           </fieldset>
 
@@ -777,7 +778,7 @@ const CONFIG = {
   submitEndpoint: '',
   deadline: '2027-01-02T17:00:00+08:00',   // 民國 116 年 1 月 2 日 17:00（台灣時間）
   photoMaxMB: 5,
-  pdfMaxMB: 20,
+  pdfMaxMB: 50,
   essayMax: 1200,
   storageKey: 'cmh-pgy116-draft'
 };
