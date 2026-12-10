@@ -446,7 +446,6 @@ footer b{color:#fff}
       <p>可自由切換各步驟，先瀏覽所有需填寫的內容並事先準備；填寫內容會自動暫存，最後「確認送出」時才會檢查必填欄位。標示 <span style="color:var(--err)">*</span> 為必填。</p>
     </div>
 
-    <div class="note closed-banner" id="notOpenBanner">報名將於 <b>115 年 12 月 18 日（星期五）09:00</b> 開放送出。目前可先瀏覽各步驟、事先填寫（內容會自動暫存於本機瀏覽器），開放後即可確認送出。</div>
     <div class="note warn closed-banner" id="closedBanner">本年度報名已於 116 年 1 月 7 日（星期四）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
 
     <form class="form-shell" id="appForm" novalidate autocomplete="on">
@@ -773,11 +772,10 @@ footer b{color:#fff}
    設定區：submitEndpoint 填入 Google Apps Script 部署後的網址（結尾為 /exec）
    - 留空時為「示範模式」：資料不會上傳，僅顯示完成畫面並可列印。
    - 收件程式見 backend/Code.gs，設定步驟見 backend/README.md
-   - 測試：網址加上 ?test=測試密碼（與 Code.gs 的 TEST_KEY 相同）可在開放前送出測試資料
+   - 測試：網址加上 ?test=測試密碼（與 Code.gs 的 TEST_KEY 相同），送出的資料會標示為測試資料（序號 TEST-xxx）
    ========================================================= */
 const CONFIG = {
   submitEndpoint: '',
-  openAt:   '2026-12-18T09:00:00+08:00',   // 民國 115 年 12 月 18 日 09:00 開放送出（台灣時間）
   deadline: '2027-01-07T17:00:00+08:00',   // 民國 116 年 1 月 7 日 17:00 截止（台灣時間）
   photoMaxMB: 5,
   pdfMaxMB: 50,
@@ -797,38 +795,13 @@ $('#menuBtn').addEventListener('click', e => {
 $$('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.remove('open')));
 
 /* ---------- 倒數 / 截止 ---------- */
-const openAt = new Date(CONFIG.openAt).getTime();
 const deadline = new Date(CONFIG.deadline).getTime();
 const isClosed = () => Date.now() >= deadline;
 const TEST_KEY = new URLSearchParams(location.search).get('test') || '';
-const notOpen = () => !TEST_KEY && Date.now() < openAt;
-let phase = '';
-function setPhase(){
-  const ph = isClosed() ? 'closed' : notOpen() ? 'before' : 'open';
-  if (ph === phase) return; phase = ph;
-  const sb = $('#submitBtn');
-  if (ph === 'before'){
-    $('#statusBadge').textContent = '115.12.18 09:00 開放報名';
-    $('.badge i').style.background = '#90caf9';
-    $('#cdTitle').textContent = '距離開放報名';
-    $('#cdSub').textContent = '開放時間：115 年 12 月 18 日（星期五）09:00';
-    $('#notOpenBanner').classList.add('show');
-    sb.disabled = true; sb.lastChild.textContent = '115.12.18 09:00 開放送出';
-  } else if (ph === 'open'){
-    $('#statusBadge').textContent = TEST_KEY && Date.now() < openAt ? '測試模式' : '報名受理中';
-    $('.badge i').style.background = '';
-    $('#cdTitle').textContent = '報名截止倒數';
-    $('#cdSub').textContent = '截止時間：116 年 1 月 7 日（星期四）17:00';
-    $('#notOpenBanner').classList.remove('show');
-    sb.disabled = false; sb.lastChild.textContent = '確認送出報名';
-  } else {
-    $('#notOpenBanner').classList.remove('show');
-    lockForm();
-  }
-}
+if (TEST_KEY) $('#statusBadge').textContent = '測試模式';
 function tick(){
-  setPhase();
-  let diff = Math.max(0, (phase === 'before' ? openAt : deadline) - Date.now());
+  if (isClosed()) lockForm();
+  let diff = Math.max(0, deadline - Date.now());
   const d = Math.floor(diff/864e5); diff%=864e5;
   const h = Math.floor(diff/36e5); diff%=36e5;
   const m = Math.floor(diff/6e4); const s = Math.floor(diff%6e4/1e3);
@@ -1172,7 +1145,6 @@ async function uploadFile(token, kind, file, chunk, onProgress){
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (isClosed()) return toast('報名已截止，無法送出');
-  if (notOpen()) return toast('報名將於 115 年 12 月 18 日（星期五）09:00 開放送出');
   const bad = [...Array(total).keys()].filter(k => !validateStep(k));
   if (bad.length){
     go(bad[0], false);
@@ -1207,7 +1179,7 @@ form.addEventListener('submit', async e => {
   } catch(err){
     toast(err.userMessage || '送出失敗，請確認網路連線後再試一次；若持續失敗請聯絡教學部。');
     console.error(err);
-  } finally { btn.disabled = notOpen() || isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
+  } finally { btn.disabled = isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
 });
 $('#closeModal').addEventListener('click', () => $('#doneModal').classList.remove('show'));
 

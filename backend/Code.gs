@@ -6,7 +6,7 @@
  *   2. 照片與檢附資料 PDF 存到 Google 雲端硬碟（每位報名者一個資料夾），大檔案分段上傳
  *   3. 自動產生「履歷自傳表 PDF」（含照片），存入同一資料夾
  *   4. （選用，目前關閉）寄送新報名通知給教學部、報名完成確認信給報名者
- *   5. 伺服器端再檢查一次開放與截止時間
+ *   5. 伺服器端再檢查一次截止時間
  *
  * 設定方式請見 backend/README.md。一般只需要修改下方 SETTINGS。
  */
@@ -17,11 +17,10 @@ const SETTINGS = {
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
 
-  OPEN_AT:  '2026-12-18T09:00:00+08:00', // 開放送出：115/12/18（五）09:00
   DEADLINE: '2027-01-07T17:00:00+08:00', // 截止：116/01/07（四）17:00
   GRACE_MINUTES: 60,                     // 截止前已開始上傳者，允許完成上傳的寬限時間
 
-  TEST_KEY: '',                          // 測試密碼：設定後，網址加上 ?test=密碼 即可在開放前測試（資料會標示為測試）
+  TEST_KEY: '',                          // 測試密碼（選填）：網址加上 ?test=密碼 送出的資料會標示為測試（序號 TEST-xxx）
 
   SHEET_NAME: '報名總表',
   ROOT_FOLDER_NAME: '116 PGY 報名資料',
@@ -77,7 +76,7 @@ function setup() {
    網頁呼叫入口
    ========================================================= */
 function doGet() {
-  return json_({ ok: true, service: '奇美醫院 116 PGY 報名收件', openAt: SETTINGS.OPEN_AT, deadline: SETTINGS.DEADLINE });
+  return json_({ ok: true, service: '奇美醫院 116 PGY 報名收件', deadline: SETTINGS.DEADLINE });
 }
 
 function doPost(e) {
@@ -187,7 +186,10 @@ function finish_(req) {
       const serials = sh.getRange(2, col('serial'), last - 1, 1).getValues();
       const prev = [];
       const plain = x => String(x).replace(/^'/, '');
-      ids.forEach((v, i) => { if (plain(v[0]).toUpperCase() === r.idNo) prev.push(plain(serials[i][0])); });
+      ids.forEach((v, i) => {
+        const sn = plain(serials[i][0]);
+        if (plain(v[0]).toUpperCase() === r.idNo && (sess.test || !/^TEST-/.test(sn))) prev.push(sn); // 正式報名不與測試資料比對
+      });
       if (prev.length) notes.push('重複報名（前次：' + prev.join('、') + '）');
     }
     r.note = notes.join('；');
@@ -431,7 +433,6 @@ function createSession_(folderId, name, mime, size) {
 function checkWindow_(req, allowGrace) {
   if (isTest_(req)) return;
   const now = Date.now();
-  if (now < new Date(SETTINGS.OPEN_AT).getTime()) throw userError_('報名尚未開放，開放時間為 115 年 12 月 18 日（星期五）09:00。');
   const end = new Date(SETTINGS.DEADLINE).getTime() + (allowGrace ? SETTINGS.GRACE_MINUTES * 60000 : 0);
   if (now >= end) throw userError_('報名已於 116 年 1 月 7 日（星期四）17:00 截止。');
 }
