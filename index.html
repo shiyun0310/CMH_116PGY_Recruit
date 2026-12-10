@@ -164,6 +164,13 @@ textarea{resize:vertical;min-height:140px;line-height:1.7}
 .choice span{display:inline-block;padding:8px 16px;border:1px solid #c7d6ea;border-radius:999px;cursor:pointer;font-size:14.5px;transition:.15s;background:#fff}
 .choice input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
 .choice input:focus-visible+span{box-shadow:0 0 0 3px rgba(21,101,192,.25)}
+/* 國考狀態：已通過＝綠、未通過＝紅，避免按錯 */
+.choice.pos span{border-color:#8fd0a6;background:#eaf8ef;color:#17663a;font-weight:600}
+.choice.pos span::before{content:"✓ "}
+.choice.pos input:checked+span{background:#1e8e4e;border-color:#1e8e4e;color:#fff}
+.choice.neg span{border-color:#f0a99b;background:#fdeeea;color:#a3321c;font-weight:600}
+.choice.neg span::before{content:"✕ "}
+.choice.neg input:checked+span{background:#d0452b;border-color:#d0452b;color:#fff}
 .f.invalid input,.f.invalid select,.f.invalid textarea{border-color:var(--err)}
 .f.invalid .choice span{border-color:#e7a3a3}
 .err{display:none;color:var(--err);font-size:13px;margin-top:4px}
@@ -431,9 +438,8 @@ footer b{color:#fff}
           <fieldset>
             <legend>個人資料</legend>
             <div class="row">
-              <div class="f s4"><label class="lb">應徵科別</label><input type="text" name="position" value="一般科PGY醫師" readonly></div>
-              <div class="f s4"><label class="lb" for="nameZh">姓名（中文）<span class="req">*</span></label><input type="text" id="nameZh" name="nameZh" required maxlength="20" autocomplete="name"><div class="err">請填寫中文姓名</div></div>
-              <div class="f s4"><label class="lb" for="nameEn">姓名（英文）<span class="req">*</span></label><input type="text" id="nameEn" name="nameEn" required maxlength="60" placeholder="例：WANG, DA-MING" pattern="[A-Za-z ,.'\-]+"><div class="err">請以英文字母填寫（同護照格式）</div></div>
+              <div class="f s6"><label class="lb" for="nameZh">姓名（中文）<span class="req">*</span></label><input type="text" id="nameZh" name="nameZh" required maxlength="20" autocomplete="name"><div class="err">請填寫中文姓名</div></div>
+              <div class="f s6"><label class="lb" for="nameEn">姓名（英文）<span class="req">*</span></label><input type="text" id="nameEn" name="nameEn" required maxlength="60" placeholder="例：WANG, DA-MING" pattern="[A-Za-z ,.'\-]+"><div class="err">請以英文字母填寫（同護照格式）</div></div>
 
               <div class="f s4"><label class="lb">性別<span class="req">*</span></label>
                 <div class="choices" data-required="gender">
@@ -460,9 +466,8 @@ footer b{color:#fff}
             <legend>聯絡方式</legend>
             <div class="row">
               <div class="f s12"><label class="lb" for="addrMail">通訊地址<span class="req">*</span></label><input type="text" id="addrMail" name="addrMail" required placeholder="含郵遞區號，例：710 臺南市永康區中華路 901 號" autocomplete="street-address"><div class="err">請填寫通訊地址</div></div>
-              <div class="f s4"><label class="lb" for="telContact">連絡電話<span class="opt">選填</span></label><input type="tel" id="telContact" name="telContact" placeholder="(06) 281-2811"></div>
-              <div class="f s4"><label class="lb" for="telHome">戶籍電話<span class="opt">選填</span></label><input type="tel" id="telHome" name="telHome" placeholder="(06) 000-0000"></div>
-              <div class="f s4"><label class="lb" for="mobile">手機<span class="req">*</span></label><input type="tel" id="mobile" name="mobile" required placeholder="09xx-xxx-xxx" autocomplete="tel"><div class="err">請填寫正確手機號碼（09 開頭共 10 碼）</div></div>
+              <div class="f s6"><label class="lb" for="telContact">連絡電話<span class="opt">選填</span></label><input type="tel" id="telContact" name="telContact" placeholder="(06) 281-2811"></div>
+              <div class="f s6"><label class="lb" for="mobile">手機<span class="req">*</span></label><input type="tel" id="mobile" name="mobile" required placeholder="09xx-xxx-xxx" autocomplete="tel"><div class="err">請填寫正確手機號碼（09 開頭共 10 碼）</div></div>
               <div class="f s12"><label class="lb" for="email">E-mail<span class="req">*</span></label><input type="email" id="email" name="email" required placeholder="甄試相關通知將寄送至此信箱" autocomplete="email"><div class="err">請填寫正確的 E-mail</div></div>
             </div>
           </fieldset>
@@ -760,16 +765,16 @@ $('#birthplace').innerHTML = '<option value="">請選擇</option>' + cities.map(
 
 /* ---------- 身分別 ---------- */
 const identities = [
-  ['西醫『應屆』畢業生', ['已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
-  ['西醫『非應屆』畢業生', ['已取得醫師證書','已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
-  ['中西醫雙主修『應屆』畢業生', ['已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考']],
-  ['中西醫雙主修『非應屆』畢業生', ['已取得西醫師證書','已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
+  ['西醫「應屆」畢業生', ['已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
+  ['西醫「非應屆」畢業生', ['已取得醫師證書','已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
+  ['中西醫雙主修「應屆」畢業生', ['已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考']],
+  ['中西醫雙主修「非應屆」畢業生', ['已取得西醫師證書','已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考','其他']],
   ['國外醫學系畢業', ['已取得醫師證書','已通過西醫師一階段醫師國考','未通過西醫師一階段醫師國考']]
 ];
 $('#identityList').innerHTML = identities.map(([t, subs], i) => `
   <div class="idgroup" data-i="${i}">
     <label><input type="radio" class="big" name="identity" value="${i+1}. ${t}"> ${i+1}. ${t}</label>
-    <div class="subs choices">${subs.map(s=>`<label class="choice"><input type="radio" name="identitySub${i}" value="${s}"><span>${s}</span></label>`).join('')}</div>
+    <div class="subs choices">${subs.map(s=>`<label class="choice${/^未/.test(s) ? ' neg' : /^已/.test(s) ? ' pos' : ''}"><input type="radio" name="identitySub${i}" value="${s}"><span>${s}</span></label>`).join('')}</div>
   </div>`).join('');
 
 /* ---------- 自傳題目 ---------- */
@@ -959,7 +964,6 @@ form.addEventListener('input', save); form.addEventListener('change', save);
     els.forEach(el => {
       if (el.type==='radio') el.checked = (el.value===v);
       else if (el.type==='checkbox') el.checked = !!v;
-      else if (el.readOnly && k==='position') return;
       else el.value = v;
     });
   });
@@ -985,10 +989,10 @@ function summary(){
   return {
     d, sections: [
       ['基本資料', 0, [
-        ['應徵科別','一般科PGY醫師'], ['姓名', `${v('nameZh')}（${v('nameEn')}）`], ['性別', v('gender')], ['婚姻', v('marital')],
+        ['姓名', `${v('nameZh')}（${v('nameEn')}）`], ['性別', v('gender')], ['婚姻', v('marital')],
         ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', v('birthplace')],
         ['通訊地址', v('addrMail')],
-        ['連絡電話', v('telContact')||'—'], ['戶籍電話', v('telHome')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
+        ['連絡電話', v('telContact')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
         ['兵役狀況', mil], ['報考身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
         ['甄選時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : ''],
         ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '尚未上傳']
@@ -1102,13 +1106,12 @@ function buildPrint(){
   $('#printArea').innerHTML = `
   <div class="pa-page">${head}<p class="pa-sub">履歷表</p>
     <table class="pa-tb">
-      <tr><th>應徵科別</th><td>一般科PGY醫師</td><th>性別</th><td>${v('gender')}</td><td class="pa-photo" rowspan="4">${img}</td></tr>
-      <tr><th>姓名</th><td>${v('nameZh')}<br>${v('nameEn')}</td><th>婚姻</th><td>${v('marital')}</td></tr>
-      <tr><th>出生日（民國）</th><td>${get(0,'出生日（民國）')}</td><th>出生地</th><td>${v('birthplace')}</td></tr>
+      <tr><th>姓名</th><td>${v('nameZh')}<br>${v('nameEn')}</td><th>性別</th><td>${v('gender')}</td><td class="pa-photo" rowspan="4">${img}</td></tr>
+      <tr><th>出生日（民國）</th><td>${get(0,'出生日（民國）')}</td><th>婚姻</th><td>${v('marital')}</td></tr>
+      <tr><th>出生地</th><td>${v('birthplace')}</td><th>手機</th><td>${v('mobile')}</td></tr>
       <tr><th>甄選時段</th><td colspan="3">${get(0,'甄選時段')}</td></tr>
       <tr><th>通訊地址</th><td colspan="4">${v('addrMail')}</td></tr>
-      <tr><th>連絡電話</th><td>${v('telContact')}</td><th>戶籍電話</th><td colspan="2">${v('telHome')}</td></tr>
-      <tr><th>手機</th><td>${v('mobile')}</td><th>E-mail</th><td colspan="2">${v('email')}</td></tr>
+      <tr><th>連絡電話</th><td>${v('telContact')}</td><th>E-mail</th><td colspan="2">${v('email')}</td></tr>
       <tr><th>畢業學校／科系</th><td colspan="2">${get(1,'畢業學校／科系')}</td><th>畢業年月</th><td>${get(1,'畢業年月')}</td></tr>
       <tr><th>年制／訓練制度</th><td colspan="2">${get(1,'年制')}／${v('trainType')}</td><th>公費生</th><td>${v('publicFunded')}</td></tr>
       <tr><th>父親</th><td colspan="4">${get(1,'父親')}</td></tr>

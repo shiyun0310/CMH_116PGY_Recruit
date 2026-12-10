@@ -213,7 +213,6 @@ run(pp, '{{photo}}', 9, False, MUTED)
 section('01', '聯絡資訊')
 kv_table([
     [('通訊地址', '{{addrMail}}')],
-    [('戶籍電話', '{{telHome}}')],
 ])
 
 section('02', '兵役與報考身分')

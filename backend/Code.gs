@@ -41,7 +41,7 @@ const HEADERS = [
   ['serial', '報名序號'], ['nameZh', '姓名'], ['submittedAt', '送出時間'], ['status', '審核狀態'], ['note', '備註'],
   ['full', '完整報名資料'], ['resume', '履歷自傳表'], ['pdf', '檢附資料'], ['photo', '照片'], ['folder', '資料夾'],
   ['nameEn', '英文姓名'], ['gender', '性別'], ['marital', '婚姻'], ['birth', '出生日（民國）'], ['birthplace', '出生地'],
-  ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['telHome', '戶籍電話'], ['addrMail', '通訊地址'],
+  ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['addrMail', '通訊地址'],
   ['father', '父親'], ['mother', '母親'], ['spouse', '配偶'], ['relative', '親屬在本院服務'],
   ['school', '畢業學校'], ['dept', '科系'], ['grad', '畢業年月（民國）'], ['years', '年制'], ['trainType', '訓練制度'], ['publicFunded', '公費生'],
   ['military', '兵役狀況'], ['identity', '報考身分別'], ['session', '甄選時段'],
@@ -253,7 +253,7 @@ function finish_(req) {
 function buildRecord_(d) {
   const v = k => clean_(d[k], 3000);
   const r = {};
-  ['nameZh', 'nameEn', 'gender', 'marital', 'birthplace', 'mobile', 'email', 'telContact', 'telHome', 'addrMail',
+  ['nameZh', 'nameEn', 'gender', 'marital', 'birthplace', 'mobile', 'email', 'telContact', 'addrMail',
     'school', 'dept', 'trainType', 'publicFunded', 'session', 'bioHosp'].forEach(k => r[k] = v(k));
   ESSAYS.forEach(e => r[e[0]] = v(e[0]));
   r.birth = v('birthY') ? v('birthY') + ' 年 ' + v('birthM') + ' 月 ' + v('birthD') + ' 日' : '';
@@ -384,13 +384,12 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
   const t1 = body.appendTable([
     ['照片', ' '],
     ['報名序號', r.serial],
-    ['應徵科別', '一般科PGY醫師'],
     ['姓名', r.nameZh + (r.nameEn ? '（' + r.nameEn + '）' : '')],
     ['性別／婚姻', dash(r.gender) + '／' + dash(r.marital)],
     ['出生日（民國）', dash(r.birth)],
     ['出生地', dash(r.birthplace)],
     ['通訊地址', dash(r.addrMail)],
-    ['連絡電話／戶籍電話', dash(r.telContact) + '／' + dash(r.telHome)],
+    ['連絡電話', dash(r.telContact)],
     ['手機', dash(r.mobile)],
     ['E-mail', dash(r.email)],
     ['父親', dash(r.father)],
