@@ -20,7 +20,8 @@ const SETTINGS = {
   DEADLINE: '2027-01-07T17:00:00+08:00', // 截止：116/01/07（四）17:00
   GRACE_MINUTES: 60,                     // 截止前已開始上傳者，允許完成上傳的寬限時間
 
-  TEST_KEY: '',                          // 測試密碼（選填）：網址加上 ?test=密碼 送出的資料會標示為測試（序號 TEST-xxx）
+  TEST_KEY: '',                          // 測試密碼（選填）：建議改在「專案設定 → 指令碼屬性」新增 TEST_KEY，此處留空即可
+                                         // 網址加上 ?test=密碼 送出的資料會標示為測試（序號 TEST-xxx）
 
   SHEET_NAME: '報名總表',
   ROOT_FOLDER_NAME: '116 PGY 報名資料',
@@ -437,7 +438,8 @@ function checkWindow_(req, allowGrace) {
   if (now >= end) throw userError_('報名已於 116 年 1 月 7 日（星期四）17:00 截止。');
 }
 
-function isTest_(req) { return !!SETTINGS.TEST_KEY && req.testKey === SETTINGS.TEST_KEY; }
+function testKey_() { return PropertiesService.getScriptProperties().getProperty('TEST_KEY') || SETTINGS.TEST_KEY || ''; }
+function isTest_(req) { const k = testKey_(); return !!k && req.testKey === k; }
 function saveSess_(t, s) { CacheService.getScriptCache().put('s_' + t, JSON.stringify(s), 21600); }
 function loadSess_(t) {
   const v = t && CacheService.getScriptCache().get('s_' + t);
