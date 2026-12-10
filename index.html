@@ -220,6 +220,8 @@ input[type=radio].big,input[type=checkbox].big{width:18px;height:18px;accent-col
 .review dd{white-space:pre-wrap;word-break:break-word}
 .declare{display:flex;gap:12px;align-items:flex-start;background:#fff7e6;border:1px solid #f3d9a8;border-radius:12px;padding:16px 18px;font-weight:600;color:#6a4300;cursor:pointer}
 .declare input{margin-top:5px}
+.final-note{margin:18px 0 14px;padding:14px 18px;border-radius:12px;background:#fdecec;border:1px solid #f1b8b8;color:#8a1f1f;line-height:1.7}
+.final-note b{display:block;font-size:1.05em;margin-bottom:2px}
 
 .form-foot{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:20px 38px;border-top:1px solid var(--line);background:#fbfdff;flex-wrap:wrap}
 .save-state{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
@@ -654,6 +656,8 @@ footer b{color:#fff}
           <p class="hint">送出前請逐項核對以下內容；如需修改，請點各區塊右側的「修改」。確認無誤後勾選聲明，再按「確認送出報名」。</p>
 
           <div id="reviewBox"></div>
+
+          <div class="final-note" role="note"><b>⚠ 請注意：報名資料送出後即不再開放修改。</b>請確認以上內容與檢附資料皆正確無誤後再送出。</div>
 
           <div class="f s12" id="fDeclare">
             <label class="declare"><input type="checkbox" class="big" id="declare" name="declare">
