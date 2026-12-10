@@ -1120,9 +1120,15 @@ function makeSerial(){
 let lastSerial = '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function api(payload){
-  const res = await fetch(CONFIG.submitEndpoint, {method:'POST', body: JSON.stringify(Object.assign({testKey: TEST_KEY}, payload))});
-  if (!res.ok) throw new Error('HTTP ' + res.status);
-  const j = await res.json();
+  let res, text;
+  try {
+    res = await fetch(CONFIG.submitEndpoint, {method:'POST', body: JSON.stringify(Object.assign({testKey: TEST_KEY}, payload))});
+    text = await res.text();
+  } catch(e){ throw new Error('〔錯誤代碼 E1〕無法連線到收件伺服器'); }
+  if (!res.ok) throw new Error(`〔錯誤代碼 E2-${res.status}〕收件伺服器回應異常`);
+  let j;
+  try { j = JSON.parse(text); }
+  catch(e){ throw new Error('〔錯誤代碼 E3〕收件伺服器回傳的不是資料（可能需要登入或權限未開放）'); }
   if (!j.ok){ const e = new Error(j.error || '伺服器錯誤'); e.userMessage = j.error; throw e; }
   return j;
 }
@@ -1177,7 +1183,7 @@ form.addEventListener('submit', async e => {
     $('#doneModal').classList.add('show');
     localStorage.removeItem(CONFIG.storageKey);
   } catch(err){
-    toast(err.userMessage || '送出失敗，請確認網路連線後再試一次；若持續失敗請聯絡教學部。');
+    toast(err.userMessage || `送出失敗：${err.message || '未知錯誤'}。請確認網路連線後再試一次；若持續失敗請聯絡教學部。`, 12000);
     console.error(err);
   } finally { btn.disabled = isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
 });
@@ -1229,7 +1235,7 @@ $('#printBtn').addEventListener('click', () => { buildPrint(); setTimeout(() => 
 
 /* ---------- toast ---------- */
 let toastT;
-function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove('show'), 3200); }
+function toast(msg, ms=3200){ const t = $("#toast"); t.textContent = msg; t.classList.add("show"); clearTimeout(toastT); toastT = setTimeout(()=>t.classList.remove("show"), ms); }
 
 go(0, false);
 </script>
