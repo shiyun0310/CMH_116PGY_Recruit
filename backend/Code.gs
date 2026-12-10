@@ -13,7 +13,7 @@
  */
 
 const SETTINGS = {
-  ADMIN_EMAIL: '',                       // 新報名通知教學部：目前不寄（如日後需要，填入信箱即可）
+  ADMIN_EMAIL: '',                       // 新報名通知信收件者：建議改在「專案設定 → 指令碼屬性」新增 ADMIN_EMAIL（可用逗號分隔多個信箱），此處留空即可
   SEND_APPLICANT_CONFIRMATION: false,    // 是否寄「報名完成確認信」給報名者：目前不寄（改成 true 即可開啟）
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
@@ -529,19 +529,39 @@ function setCellBySerial_(serial, key, value) {
    ========================================================= */
 function sendMails_(r, folder, resumeFile) {
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  if (SETTINGS.ADMIN_EMAIL) {
+  const admin = adminEmail_();
+  if (admin) {
+    const row = (k, v) => '<tr><td style="padding:9px 14px;background:#f3f8fe;color:#0a2f5c;font-weight:700;width:120px;border-bottom:1px solid #e3ecf7;white-space:nowrap">' + k +
+      '</td><td style="padding:9px 14px;color:#1b2a3d;border-bottom:1px solid #e3ecf7">' + (esc(v) || '—') + '</td></tr>';
+    const btn = (url, text, solid) => '<a href="' + url + '" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;' +
+      (solid ? 'background:#1565c0;color:#ffffff' : 'background:#ffffff;color:#1565c0;border:1px solid #1565c0') + '">' + text + '</a>';
+    const tz = 'Asia/Taipei';
+    const when = (Number(Utilities.formatDate(r.submittedAt, tz, 'yyyy')) - 1911) + Utilities.formatDate(r.submittedAt, tz, '/MM/dd HH:mm');
+    const warn = r.note ? '<div style="margin:0 0 16px;padding:12px 14px;border-radius:8px;background:#fff7e6;border-left:4px solid #f0a020;color:#7a4a00;font-size:14px"><b>備註：</b>' + esc(r.note) + '</div>' : '';
     MailApp.sendEmail({
-      to: SETTINGS.ADMIN_EMAIL,
-      subject: '【116 PGY 新報名】' + r.serial + ' ' + r.nameZh + (r.note ? '（' + r.note + '）' : ''),
+      to: admin,
+      subject: (/^TEST-/.test(r.serial) ? '【測試】' : '') + '【116 PGY 甄試報名】' + r.serial + '　' + r.nameZh + (r.note && !/^測試資料$/.test(r.note) ? '（' + r.note + '）' : ''),
       name: SETTINGS.SENDER_NAME,
       htmlBody:
-        '<p>收到一筆新報名：</p><ul>' +
-        '<li>報名序號：' + esc(r.serial) + '</li><li>姓名：' + esc(r.nameZh) + '</li>' +
-        '<li>畢業學校：' + esc(r.school + ' ' + r.dept) + '</li><li>身分別：' + esc(r.identity) + '</li>' +
-        '<li>甄試時段：' + esc(r.session) + '</li>' + (r.note ? '<li>備註：' + esc(r.note) + '</li>' : '') + '</ul>' +
-        '<p><a href="' + folder.getUrl() + '">開啟報名資料夾</a>' +
-        (resumeFile ? '｜<a href="' + resumeFile.getUrl() + '">履歷自傳表</a>' : '') +
-        '｜<a href="' + SpreadsheetApp.getActiveSpreadsheet().getUrl() + '">報名總表</a></p>'
+        '<div style="background:#eef3fa;padding:24px 12px;font-family:Arial,\'Microsoft JhengHei\',sans-serif">' +
+        '<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(10,47,92,.08)">' +
+        '<div style="background:#0a2f5c;padding:20px 24px;color:#ffffff">' +
+        '<div style="font-size:12px;color:#9ec5f0;letter-spacing:1px">奇美醫療財團法人奇美醫院｜教學部</div>' +
+        '<div style="font-size:19px;font-weight:700;margin-top:4px">116年度 PGY 醫師甄試｜新報名通知</div></div>' +
+        '<div style="padding:22px 24px">' +
+        '<div style="margin:0 0 14px;font-size:15px;color:#1b2a3d">收到一筆新的報名資料，報名序號 <b style="color:#1565c0;font-size:17px">' + esc(r.serial) + '</b>。</div>' + warn +
+        '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e3ecf7;border-radius:8px">' +
+        row('姓名', r.nameZh + (r.nameEn ? '（' + r.nameEn + '）' : '')) + row('性別', r.gender) +
+        row('畢業學校', [r.school, r.dept].filter(String).join('　')) + row('畢業年月', r.grad) +
+        row('報考身分別', r.identity) + row('兵役狀況', r.military) + row('甄試時段', r.session) +
+        row('手機', r.mobile) + row('E-mail', r.email) + row('送出時間', when) +
+        '</table>' +
+        '<div style="margin:20px 0 6px">' + btn(folder.getUrl(), '開啟報名資料夾', true) +
+        (resumeFile ? btn(resumeFile.getUrl(), '履歷自傳表 PDF', false) : '') +
+        btn(SpreadsheetApp.getActiveSpreadsheet().getUrl(), '報名總表', false) + '</div>' +
+        '<div style="font-size:13px;color:#5b6b80;line-height:1.7">「完整報名資料.pdf」（履歷自傳表＋檢附資料）約 5 分鐘內會產生於同一資料夾。<br>請至報名總表更新「審核狀態」。</div>' +
+        '</div><div style="padding:12px 24px;background:#f7fafe;color:#8a99ad;font-size:12px;border-top:1px solid #e3ecf7">本信件由 116 PGY 甄試報名平台自動寄出，請勿直接回覆。</div>' +
+        '</div></div>'
     });
   }
   if (SETTINGS.SEND_APPLICANT_CONFIRMATION && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
@@ -630,6 +650,7 @@ function checkWindow_(req, allowGrace) {
   if (now >= end) throw userError_('報名已於 116 年 1 月 7 日（星期四）17:00 截止。');
 }
 
+function adminEmail_() { return PropertiesService.getScriptProperties().getProperty('ADMIN_EMAIL') || SETTINGS.ADMIN_EMAIL || ''; }
 function testKey_() { return PropertiesService.getScriptProperties().getProperty('TEST_KEY') || SETTINGS.TEST_KEY || ''; }
 function isTest_(req) { const k = testKey_(); return !!k && req.testKey === k; }
 function saveSess_(t, s) { CacheService.getScriptCache().put('s_' + t, JSON.stringify(s), 21600); }
