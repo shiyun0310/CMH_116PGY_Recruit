@@ -544,14 +544,10 @@ footer b{color:#fff}
           <fieldset>
             <legend>學歷</legend>
             <div class="row">
-              <div class="f s6"><label class="lb" for="school">畢業學校<span class="req">*</span></label><input type="text" id="school" name="school" required list="schoolList" placeholder="例：國立成功大學"><div class="err">請填寫畢業學校</div>
-                <datalist id="schoolList">
-                  <option>國立臺灣大學</option><option>國立陽明交通大學</option><option>國立成功大學</option><option>國防醫學院</option>
-                  <option>臺北醫學大學</option><option>中山醫學大學</option><option>中國醫藥大學</option><option>高雄醫學大學</option>
-                  <option>長庚大學</option><option>輔仁大學</option><option>馬偕醫學院</option><option>慈濟大學</option><option>義守大學</option>
-                </datalist></div>
+              <div class="f s6"><label class="lb" for="school">畢業學校<span class="req">*</span></label><select id="school" name="school" required><option value="">請選擇</option><option>國立臺灣大學</option><option>國立陽明交通大學</option><option>國立成功大學</option><option>國防醫學院</option><option>臺北醫學大學</option><option>中山醫學大學</option><option>中國醫藥大學</option><option>高雄醫學大學</option><option>長庚大學</option><option>輔仁大學</option><option>馬偕醫學院</option><option>慈濟大學</option><option>義守大學</option><option>國立中興大學</option><option>國立中正大學</option><option>國立清華大學</option><option value="國外">國外學校（請填寫）</option><option value="其他">其他（請填寫）</option></select><div class="err">請選擇畢業學校</div></div>
               <div class="f s6"><label class="lb" for="dept">科系<span class="req">*</span></label><input type="text" id="dept" name="dept" required list="deptList" placeholder="例：醫學系"><div class="err">請填寫科系</div>
                 <datalist id="deptList"><option>醫學系</option><option>學士後醫學系</option><option>中醫學系（選醫學系雙主修）</option><option>學士後中醫學系</option></datalist></div>
+              <div class="f s12" id="schoolOtherF" hidden><label class="lb" for="schoolOther">學校名稱<span class="req">*</span></label><input type="text" id="schoolOther" name="schoolOther" required maxlength="100" placeholder="國外學校請填寫完整校名及國家，例：University of the Philippines（菲律賓）"><div class="err">請填寫學校名稱</div></div>
               <div class="f s4"><label class="lb">畢業年月（民國）<span class="req">*</span></label>
                 <div class="inline"><select name="gradY" id="gradY" required aria-label="畢業年"></select><em>年</em><select name="gradM" id="gradM" required aria-label="畢業月"></select><em>月</em></div>
                 <div class="err">請選擇畢業年月</div></div>
@@ -805,6 +801,7 @@ function updateCounter(t){
 }
 
 /* ---------- 條件顯示 ---------- */
+const schoolText = (sc, other) => sc==='國外' ? `國外：${other}` : sc==='其他' ? other : sc;
 const radioVal = n => (form.querySelector(`input[name="${n}"]:checked`)||{}).value || '';
 function refreshConditional(){
   $('#spouseRow').classList.toggle('show', radioVal('marital')==='已婚');
@@ -820,7 +817,8 @@ function refreshConditional(){
   const idx = idSel ? parseInt(idSel) - 1 : -1;
   $('#identityOtherRow').classList.toggle('show', idx>=0 && radioVal('identitySub'+idx)==='其他');
   $('#bioName').value = $('#nameZh').value;
-  $('#bioSchool').value = [$('#school').value, $('#dept').value].filter(Boolean).join(' ');
+  $('#schoolOtherF').hidden = !/^(國外|其他)$/.test($('#school').value);
+  $('#bioSchool').value = [schoolText($('#school').value, $('#schoolOther').value), $('#dept').value].filter(Boolean).join(' ');
 }
 form.addEventListener('change', refreshConditional);
 form.addEventListener('input', refreshConditional);
@@ -1003,7 +1001,7 @@ function summary(){
         ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '尚未上傳']
       ]],
       ['學歷與家庭', 1, [
-        ['畢業學校／科系', `${v('school')}　${v('dept')}`],
+        ['畢業學校／科系', `${schoolText(v('school'), v('schoolOther'))}　${v('dept')}`],
         ['畢業年月', v('gradY') ? `${v('gradY')} 年 ${v('gradM')} 月` : ''], ['年制', v('years') && (isNaN(v('years')) ? v('years') : v('years')+' 年制')],
         ['訓練制度', v('trainType')], ['公費生', v('publicFunded')],
         ['父親', person('fatherName','fatherJob','fatherOrg')], ['母親', person('motherName','motherJob','motherOrg')],
@@ -1132,7 +1130,7 @@ function buildPrint(){
   <div class="pa-page">${head}<p class="pa-sub">自傳表</p>
     <table class="pa-tb">
       <tr><th>姓名</th><td>${v('nameZh')}</td></tr>
-      <tr><th>畢業學校</th><td>${v('school')}　${v('dept')}</td></tr>
+      <tr><th>畢業學校</th><td>${escapeHtml(schoolText(d.school||'', d.schoolOther||''))}　${v('dept')}</td></tr>
       <tr><th>實見習醫院／期間</th><td>${v('bioHosp')}</td></tr>
       ${essays.map(([k,t]) => `<tr><th>${t}</th><td style="min-height:30mm">${v(k)}</td></tr>`).join('')}
     </table>
