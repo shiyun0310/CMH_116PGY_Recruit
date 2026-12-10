@@ -14,7 +14,7 @@
 
 const SETTINGS = {
   ADMIN_EMAIL: '',                       // 新報名通知信收件者：建議改在「專案設定 → 指令碼屬性」新增 ADMIN_EMAIL（可用逗號分隔多個信箱），此處留空即可
-  SEND_APPLICANT_CONFIRMATION: false,    // 是否寄「報名完成確認信」給報名者：目前不寄（改成 true 即可開啟）
+  SEND_APPLICANT_CONFIRMATION: true,     // 寄「報名完成確認信」給報名者（寄件者＝部署此程式的 Google 帳號；改成 false 即停止）
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
 
@@ -565,18 +565,37 @@ function sendMails_(r, folder, resumeFile) {
     });
   }
   if (SETTINGS.SEND_APPLICANT_CONFIRMATION && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
+    const tz = 'Asia/Taipei';
+    const when = (Number(Utilities.formatDate(r.submittedAt, tz, 'yyyy')) - 1911) + Utilities.formatDate(r.submittedAt, tz, '/MM/dd HH:mm');
+    const row = (k, v) => '<tr><td style="padding:9px 14px;background:#f3f8fe;color:#0a2f5c;font-weight:700;width:110px;border-bottom:1px solid #e3ecf7;white-space:nowrap">' + k +
+      '</td><td style="padding:9px 14px;color:#1b2a3d;border-bottom:1px solid #e3ecf7">' + (esc(v) || '—') + '</td></tr>';
     MailApp.sendEmail({
       to: r.email,
-      subject: '奇美醫院 116 年度 PGY 甄試報名完成通知（' + r.serial + '）',
+      subject: (/^TEST-/.test(r.serial) ? '【測試】' : '') + '奇美醫院 116年度 PGY 醫師甄試｜報名完成通知（' + r.serial + '）',
       name: SETTINGS.SENDER_NAME,
       replyTo: SETTINGS.REPLY_TO,
       htmlBody:
-        '<p>' + esc(r.nameZh) + ' 您好：</p>' +
-        '<p>感謝您報名奇美醫療財團法人奇美醫院 116 年度畢業後一般醫學訓練（PGY）甄試，本院已收到您的報名資料。</p>' +
-        '<p><b>報名序號：' + esc(r.serial) + '</b><br>甄試日期：116 年 1 月 24 日（星期日）' + (r.session ? '，您選擇的時段：' + esc(r.session) : '') + '</p>' +
-        '<p>提醒您：須同時於衛生福利部一般醫學訓練選配系統（https://match.mohw.gov.tw/Login）完成報名，才算完成甄試報名。</p>' +
-        '<p>如有任何問題，請聯絡' + esc(SETTINGS.CONTACT) + '。</p>' +
-        '<p>奇美醫院 教學部 敬上</p><p style="color:#888;font-size:12px">本信件由系統自動寄出。</p>'
+        '<div style="background:#eef3fa;padding:24px 12px;font-family:Arial,\'Microsoft JhengHei\',sans-serif">' +
+        '<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(10,47,92,.08)">' +
+        '<div style="background:#0a2f5c;padding:20px 24px;color:#ffffff">' +
+        '<div style="font-size:12px;color:#9ec5f0;letter-spacing:1px">奇美醫療財團法人奇美醫院｜教學部</div>' +
+        '<div style="font-size:19px;font-weight:700;margin-top:4px">116年度 PGY 醫師甄試｜報名完成通知</div></div>' +
+        '<div style="padding:22px 24px;font-size:15px;color:#1b2a3d;line-height:1.75">' +
+        '<p style="margin:0 0 12px">' + esc(r.nameZh) + ' 醫師 您好：</p>' +
+        '<p style="margin:0 0 16px">感謝您報名奇美醫療財團法人奇美醫院 116 年度畢業後一般醫學訓練（PGY）醫師甄試，本院已收到您於本平台填寫之履歷資料及檢附資料。</p>' +
+        '<div style="margin:0 0 18px;padding:14px 16px;border-radius:10px;background:#eaf3fd;text-align:center">' +
+        '<div style="font-size:13px;color:#5b6b80">您的報名序號</div>' +
+        '<div style="font-size:24px;font-weight:800;color:#1565c0;letter-spacing:1px">' + esc(r.serial) + '</div></div>' +
+        '<table cellpadding="0" cellspacing="0" style="width:100%;border-collapse:collapse;font-size:14px;border:1px solid #e3ecf7">' +
+        row('姓名', r.nameZh) + row('畢業學校', [r.school, r.dept].filter(String).join('　')) + row('報考身分別', r.identity) +
+        row('甄試日期', '116 年 1 月 24 日（星期日）') + row('甄試時段', r.session) + row('送出時間', when) +
+        '</table>' +
+        '<div style="margin:18px 0 0;padding:12px 14px;border-radius:8px;background:#fff7e6;border-left:4px solid #f0a020;color:#7a4a00;font-size:14px">' +
+        '<b>重要提醒：</b>申請人須同時於衛生福利部一般醫學訓練選配系統（<a href="https://match.mohw.gov.tw/Login" style="color:#1565c0">match.mohw.gov.tw</a>）完成報名及志願填報，才算完成甄試報名。</div>' +
+        '<p style="margin:16px 0 0;font-size:14px;color:#3a4a5e">甄試相關通知將寄送至本信箱，請留意收信。如有任何問題，請聯絡' + esc(SETTINGS.CONTACT) + '。</p>' +
+        '<p style="margin:16px 0 0">奇美醫院 教學部 敬上</p></div>' +
+        '<div style="padding:12px 24px;background:#f7fafe;color:#8a99ad;font-size:12px;border-top:1px solid #e3ecf7">本信件由系統自動寄出。若您未曾報名，請忽略本信或與教學部聯繫。</div>' +
+        '</div></div>'
     });
   }
 }
