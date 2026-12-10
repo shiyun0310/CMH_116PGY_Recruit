@@ -267,7 +267,7 @@ function buildRecord_(d) {
   r.mother = person('motherName', 'motherJob', 'motherOrg');
   r.spouse = r.marital === '已婚' ? person('spouseName', 'spouseJob', 'spouseOrg') : '';
   r.relative = v('relative') === '有'
-    ? '有｜關係：' + v('relRelation') + '　親等：' + v('relDegree') + '　單位：' + v('relUnit') + '　姓名：' + v('relName')
+    ? '有｜關係：' + v('relRelation') + '　單位：' + v('relUnit') + '　姓名：' + v('relName')
     : v('relative');
   if (r.gender === '女') r.military = '（女性免填）';
   else {
@@ -572,6 +572,22 @@ function sendMails_(r, folder, resumeFile) {
     MailApp.sendEmail({
       to: r.email,
       subject: (/^TEST-/.test(r.serial) ? '【測試】' : '') + '奇美醫院 116年度 PGY 醫師甄試｜報名完成通知（' + r.serial + '）',
+      // 純文字版本：同時提供 HTML 與純文字內容，可降低被判為垃圾郵件的機率
+      body: [
+        r.nameZh + ' 醫師 您好：', '',
+        '感謝您報名參與奇美醫療財團法人奇美醫院 116 年度畢業後一般醫學訓練（PGY）醫師甄試，本院已收到您於本平台填寫之履歷資料及檢附資料。', '',
+        '您的報名序號：' + r.serial,
+        '姓名：' + r.nameZh,
+        '甄試日期：116 年 1 月 24 日（星期日）',
+        '甄試時段：' + (r.session || '—'),
+        '送出時間：' + when, '',
+        '重要提醒',
+        '1. 申請人須同時於衛生福利部一般醫學訓練選配系統（https://match.mohw.gov.tw/Login）完成報名，才算完成本院甄試報名。',
+        '2. 報名資料送出後即不再開放修改。', '',
+        '甄試相關通知將寄送至本信箱，請留意收信。如有任何問題，請聯絡教學部 陳詩芸 教學行政管理員｜電話 06-2812811 分機 57439', '',
+        '奇美醫院 教學部PGY訓練組 敬上', '',
+        '本信件由系統自動寄出。請勿回信。'
+      ].join('\n'),
       htmlBody:
         '<div style="background:#eef3fa;padding:24px 12px;font-family:Arial,\'Microsoft JhengHei\',sans-serif">' +
         '<div style="max-width:620px;margin:0 auto;background:#ffffff;border-radius:12px;overflow:hidden;box-shadow:0 2px 10px rgba(10,47,92,.08)">' +

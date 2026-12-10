@@ -593,10 +593,9 @@ footer b{color:#fff}
                 </div><div class="err">請選擇</div></div>
             </div>
             <div class="row cond" id="relativeRow">
-              <div class="f s3"><label class="lb" for="relRelation">關係<span class="req">*</span></label><input type="text" id="relRelation" name="relRelation" placeholder="例：舅舅"><div class="err">必填</div></div>
-              <div class="f s3"><label class="lb" for="relDegree">親等<span class="req">*</span></label><select id="relDegree" name="relDegree"><option value="">請選擇</option><option>一親等</option><option>二親等</option><option>三親等</option><option>四親等</option><option>其他</option></select><div class="err">必填</div></div>
-              <div class="f s3"><label class="lb" for="relUnit">單位<span class="req">*</span></label><input type="text" id="relUnit" name="relUnit"><div class="err">必填</div></div>
-              <div class="f s3"><label class="lb" for="relName">姓名<span class="req">*</span></label><input type="text" id="relName" name="relName"><div class="err">必填</div></div>
+              <div class="f s4"><label class="lb" for="relRelation">關係<span class="req">*</span></label><input type="text" id="relRelation" name="relRelation" placeholder="例：舅舅"><div class="err">必填</div></div>
+              <div class="f s4"><label class="lb" for="relUnit">單位<span class="req">*</span></label><input type="text" id="relUnit" name="relUnit"><div class="err">必填</div></div>
+              <div class="f s4"><label class="lb" for="relName">姓名<span class="req">*</span></label><input type="text" id="relName" name="relName"><div class="err">必填</div></div>
             </div>
           </fieldset>
         </div>
@@ -607,10 +606,8 @@ footer b{color:#fff}
           <p class="hint">請以第一人稱真誠撰寫，各欄建議 200–800 字（上限 1,200 字），內容將作為口試參考。</p>
 
           <fieldset>
-            <legend>基本資訊</legend>
+            <legend>實見習經歷</legend>
             <div class="row">
-              <div class="f s4"><label class="lb">姓名</label><input type="text" id="bioName" readonly></div>
-              <div class="f s8"><label class="lb">畢業學校</label><input type="text" id="bioSchool" readonly></div>
               <div class="f s12"><label class="lb" for="bioHosp">實見習醫院／期間<span class="req">*</span></label><textarea id="bioHosp" name="bioHosp" required style="min-height:80px" placeholder="例：成大醫院 / 114.07–116.06（實習）"></textarea><div class="err">請填寫實見習醫院及期間</div></div>
             </div>
           </fieldset>
@@ -828,9 +825,7 @@ function refreshConditional(){
   $$('.idgroup').forEach(g => g.classList.toggle('sel', !!g.querySelector('input[name=identity]:checked')));
   const idx = idSel ? parseInt(idSel) - 1 : -1;
   $('#identityOtherRow').classList.toggle('show', idx>=0 && radioVal('identitySub'+idx)==='其他');
-  $('#bioName').value = $('#nameZh').value;
   $('#schoolOtherF').hidden = !/^(國外|其他)$/.test($('#school').value);
-  $('#bioSchool').value = [schoolText($('#school').value, $('#schoolOther').value), $('#dept').value].filter(Boolean).join(' ');
 }
 form.addEventListener('change', refreshConditional);
 form.addEventListener('input', refreshConditional);
@@ -999,7 +994,7 @@ function summary(){
   let mil = female ? '（女性免填）' : v('military');
   if (!female && v('military')==='現役中' && v('dischargeDate')) mil += `（預計退伍：${v('dischargeDate')}）`;
   if (!female && v('military')==='已收到入伍通知' && v('enlistDate')) mil += `（預計入伍：${v('enlistDate')}）`;
-  const rel = v('relative')==='有' ? `有｜關係：${v('relRelation')}　親等：${v('relDegree')}　單位：${v('relUnit')}　姓名：${v('relName')}` : v('relative');
+  const rel = v('relative')==='有' ? `有｜關係：${v('relRelation')}　單位：${v('relUnit')}　姓名：${v('relName')}` : v('relative');
   const person = (n,j,o) => [v(n), v(j)&&('職業：'+v(j)), v(o)&&('服務單位：'+v(o))].filter(Boolean).join('　') || '—';
   return {
     d, sections: [
