@@ -4,9 +4,10 @@
  * 功能：
  *   1. 接收報名網頁送出的資料，寫入本試算表「報名總表」（每人一列）
  *   2. 照片與檢附資料 PDF 存到 Google 雲端硬碟（每位報名者一個資料夾），大檔案分段上傳
- *   3. 自動產生「履歷自傳表 PDF」（含照片），存入同一資料夾
- *   4. （選用，目前關閉）寄送新報名通知給教學部、報名完成確認信給報名者
- *   5. 伺服器端再檢查一次截止時間
+ *   3. 以「履歷自傳表公版」（藍色系 Google 文件，可自行修改）自動產生每位報名者的履歷自傳表 PDF（含大頭照）
+ *   4. 背景將「履歷自傳表 + 檢附資料」合併成一份「完整報名資料.pdf」，與照片、原始檔案存在同一資料夾
+ *   5. （選用，目前關閉）寄送新報名通知給教學部、報名完成確認信給報名者
+ *   6. 伺服器端再檢查一次截止時間
  *
  * 設定方式請見 backend/README.md。一般只需要修改下方 SETTINGS。
  */
@@ -29,13 +30,16 @@ const SETTINGS = {
   PHOTO_MAX_MB: 5,
   PDF_MAX_MB: 50,
   CHUNK_BYTES: 4 * 1024 * 1024,          // 每段上傳大小（須為 256KB 的倍數）
+  MERGE_MAX_MB: 30,                      // 檢附資料超過此大小就不合併（Apps Script 記憶體有限），改為分開存放
+  TEMPLATE_URL: 'https://raw.githubusercontent.com/shiyun0310/CMH_116PGY_Recruit/main/backend/template/resume-template.docx',
+  PDFLIB_URL: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
   CONTACT: '教學部 陳詩芸 教學行政管理員｜電話 06-2812811 分機 57439｜信箱 cmhm4240@chimei.org.tw'
 };
 
 /* 試算表欄位（順序即欄位順序） */
 const HEADERS = [
   ['serial', '報名序號'], ['nameZh', '姓名'], ['submittedAt', '送出時間'], ['status', '審核狀態'], ['note', '備註'],
-  ['resume', '履歷自傳表'], ['pdf', '檢附資料'], ['photo', '照片'], ['folder', '資料夾'],
+  ['full', '完整報名資料'], ['resume', '履歷自傳表'], ['pdf', '檢附資料'], ['photo', '照片'], ['folder', '資料夾'],
   ['nameEn', '英文姓名'], ['gender', '性別'], ['marital', '婚姻'], ['birth', '出生日（民國）'], ['birthplace', '出生地'], ['idNo', '身分證字號'],
   ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['telHome', '戶籍電話'], ['addrMail', '通訊地址'], ['addrHome', '戶籍地址'],
   ['father', '父親'], ['mother', '母親'], ['spouse', '配偶'], ['relative', '親屬在本院服務'],
@@ -68,9 +72,12 @@ function setup() {
   });
   if (res.getResponseCode() !== 200 && res.getResponseCode() !== 201) throw new Error('雲端硬碟上傳測試失敗：' + res.getContentText());
   DriveApp.getFileById(JSON.parse(res.getContentText()).id).setTrashed(true);
-  // 測試建立文件（產生履歷自傳表需要）
-  const d = DocumentApp.create('_設定測試'); DriveApp.getFileById(d.getId()).setTrashed(true);
-  console.log('設定完成。資料夾：' + root.getUrl());
+  // 履歷自傳表公版（第一次會從 GitHub 下載並轉成可編輯的 Google 文件）
+  const tpl = template_();
+  // 背景合併工作：每 5 分鐘檢查一次待整理的報名資料
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'processQueue').forEach(t => ScriptApp.deleteTrigger(t));
+  ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(5).create();
+  console.log('設定完成。\n資料夾：' + root.getUrl() + '\n履歷自傳表公版：' + tpl.getUrl());
 }
 
 /* =========================================================
@@ -117,6 +124,7 @@ function start_(req) {
       pdf: { url: createSession_(folder.getId(), '檢附資料_' + name + '.pdf', 'application/pdf', pdf.size), size: pdf.size, mime: 'application/pdf', received: 0, fileId: '' }
     }
   };
+  sess.files.pdf.origName = fileSafe_(clean_(pdf.name, 120));
   saveSess_(token, sess);
   return { token: token, chunkSize: SETTINGS.CHUNK_BYTES };
 }
@@ -200,6 +208,7 @@ function finish_(req) {
     r.pdf = link_(pdfFile.getUrl());
     r.folder = link_(folder.getUrl());
     r.resume = '產生中…';
+    r.full = '整理中…';
 
     row = last + 1;
     sh.getRange(row, 1, 1, HEADERS.length).setValues([HEADERS.map(h => cellValue_(h[0], r[h[0]]))]);
@@ -210,7 +219,9 @@ function finish_(req) {
 
   folder.setName(r.serial + '_' + fileSafe_(r.nameZh));
 
-  // 履歷自傳表 PDF
+  // 履歷自傳表 PDF（套用公版）
+  r.pdfName = sess.files.pdf.origName || pdfFile.getName();
+  r.pdfSize = (sess.files.pdf.size / 1048576).toFixed(1) + ' MB';
   let resumeFile = null;
   try {
     resumeFile = makeResumePdf_(r, photoFile.getBlob(), folder);
@@ -218,6 +229,15 @@ function finish_(req) {
   } catch (err) {
     console.error(err && err.stack ? err.stack : err);
     sh.getRange(row, col('resume')).setValue('產生失敗，請手動處理');
+  }
+
+  // 排入背景合併：履歷自傳表 + 檢附資料 → 完整報名資料.pdf
+  if (resumeFile) {
+    PropertiesService.getScriptProperties().setProperty('q_' + r.serial, JSON.stringify({
+      serial: r.serial, name: fileSafe_(r.nameZh), folderId: folder.getId(), resumeId: resumeFile.getId(), pdfId: pdfFile.getId(), tries: 0
+    }));
+  } else {
+    sh.getRange(row, col('full')).setValue('未合併（履歷自傳表產生失敗）');
   }
 
   // 通知信
@@ -265,14 +285,93 @@ function buildRecord_(d) {
 function cellValue_(key, val) {
   if (val instanceof Date) return val;
   const s = val == null ? '' : String(val);
-  if (/^=HYPERLINK\(/.test(s) && /^(resume|pdf|photo|folder)$/.test(key)) return s;
+  if (/^=HYPERLINK\(/.test(s) && /^(full|resume|pdf|photo|folder)$/.test(key)) return s;
   return s ? "'" + s : '';   // 一律以文字存入：保留手機開頭的 0，並避免被當成公式
 }
 
 /* =========================================================
-   履歷自傳表 PDF（以 Google 文件產生後轉 PDF）
+   履歷自傳表 PDF：複製公版 → 填入資料與照片 → 轉 PDF
    ========================================================= */
 function makeResumePdf_(r, photoBlob, folder) {
+  let copy = null;
+  try {
+    copy = template_().makeCopy('履歷自傳表_暫存_' + r.serial, folder);
+    const doc = DocumentApp.openById(copy.getId());
+    const sections = [doc.getBody(), doc.getHeader(), doc.getFooter()].filter(Boolean);
+    const map = Object.assign({}, r, {
+      submittedAt: rocTime_(r.submittedAt),
+      session: r.session ? '116.01.24（日）' + r.session : '',
+      nameEn: r.nameEn
+    });
+    // 照片
+    const ph = doc.getBody().findText('\\{\\{photo\\}\\}');
+    if (ph) {
+      const t = ph.getElement().asText();
+      t.deleteText(ph.getStartOffset(), ph.getEndOffsetInclusive());
+      const para = t.getParent();
+      const img = (para.getType() === DocumentApp.ElementType.PARAGRAPH ? para.asParagraph() : para.asListItem()).appendInlineImage(photoBlob);
+      const w = img.getWidth(), h = img.getHeight();
+      let nw = 92, nh = Math.round(h * 92 / w);
+      if (nh > 122) { nh = 122; nw = Math.round(w * 122 / h); }
+      img.setWidth(nw).setHeight(nh);
+    }
+    // 文字欄位：{{key}} → 值（空白顯示 —）
+    sections.forEach(sec => {
+      let found;
+      const pat = '\\{\\{[A-Za-z]+\\}\\}';
+      let guard = 0;
+      while ((found = sec.findText(pat)) && guard++ < 500) {
+        const t = found.getElement().asText();
+        const s = found.getStartOffset(), e = found.getEndOffsetInclusive();
+        const key = t.getText().slice(s + 2, e - 1);
+        const val = String(map[key] == null || map[key] === '' ? '—' : map[key]).replace(/\r\n?/g, '\n').replace(/[{}]/g, '');
+        t.insertText(e + 1, val);
+        t.deleteText(s, e);
+      }
+    });
+    doc.saveAndClose();
+    const pdf = copy.getAs('application/pdf').setName('履歷自傳表_' + r.serial + '_' + fileSafe_(r.nameZh) + '.pdf');
+    return folder.createFile(pdf);
+  } catch (err) {
+    console.error('公版產生失敗，改用簡易版：' + (err && err.stack ? err.stack : err));
+    return makeResumePdfBasic_(r, photoBlob, folder);
+  } finally {
+    if (copy) try { copy.setTrashed(true); } catch (e) { }
+  }
+}
+
+/* 公版：Google 文件（存在「116 PGY 報名資料」資料夾，可直接在雲端修改樣式與文字，{{欄位}} 請保留） */
+function template_() {
+  const props = PropertiesService.getScriptProperties();
+  const id = props.getProperty('TEMPLATE_DOC_ID');
+  if (id) {
+    try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { /* 已被刪除則重建 */ }
+  }
+  const docx = UrlFetchApp.fetch(SETTINGS.TEMPLATE_URL, { muteHttpExceptions: true });
+  if (docx.getResponseCode() !== 200) throw new Error('下載履歷自傳表公版失敗：' + docx.getResponseCode());
+  const boundary = 'b' + Utilities.getUuid().replace(/-/g, '');
+  const meta = JSON.stringify({ name: '履歷自傳表公版（可編輯）', mimeType: 'application/vnd.google-apps.document', parents: [rootFolder_().getId()] });
+  const head = '--' + boundary + '\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n' + meta + '\r\n--' + boundary +
+    '\r\nContent-Type: application/vnd.openxmlformats-officedocument.wordprocessingml.document\r\n\r\n';
+  const payload = Utilities.newBlob(head).getBytes().concat(docx.getContent(), Utilities.newBlob('\r\n--' + boundary + '--').getBytes());
+  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&supportsAllDrives=true', {
+    method: 'post', contentType: 'multipart/related; boundary=' + boundary, payload: payload,
+    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken() }, muteHttpExceptions: true
+  });
+  if (res.getResponseCode() !== 200) throw new Error('建立履歷自傳表公版失敗：' + res.getResponseCode() + ' ' + res.getContentText());
+  const newId = JSON.parse(res.getContentText()).id;
+  props.setProperty('TEMPLATE_DOC_ID', newId);
+  return DriveApp.getFileById(newId);
+}
+
+function rocTime_(d) {
+  if (!(d instanceof Date)) return d || '';
+  const tz = 'Asia/Taipei';
+  return (Number(Utilities.formatDate(d, tz, 'yyyy')) - 1911) + Utilities.formatDate(d, tz, '/MM/dd HH:mm');
+}
+
+/* 簡易版（公版無法使用時的備案） */
+function makeResumePdfBasic_(r, photoBlob, folder) {
   const doc = DocumentApp.create('履歷自傳表_暫存_' + r.serial);
   const body = doc.getBody();
   body.setMarginTop(36).setMarginBottom(36).setMarginLeft(40).setMarginRight(40);
@@ -348,6 +447,86 @@ function styleTable_(t) {
 }
 
 /* =========================================================
+   背景合併：履歷自傳表 + 檢附資料 → 完整報名資料.pdf
+   （由 setup 建立的定時觸發，每 5 分鐘執行；也可在編輯器手動執行 processQueue）
+   ========================================================= */
+async function processQueue() {
+  const lock = LockService.getDocumentLock();          // 與送出報名用的鎖分開，不會卡住報名
+  if (!lock.tryLock(1000)) return;
+  try {
+    const props = PropertiesService.getScriptProperties();
+    const all = props.getProperties();
+    const keys = Object.keys(all).filter(k => /^q_/.test(k)).sort();
+    if (!keys.length) return;
+    const t0 = Date.now();
+    let lib = null;
+    for (const k of keys) {
+      if (Date.now() - t0 > 4 * 60000) break;           // 留時間給下一輪
+      const job = JSON.parse(all[k]);
+      // 先記錄嘗試次數（若執行中途被系統中止，下次仍會計數，不會卡住後面的人）
+      job.tries = (job.tries || 0) + 1;
+      if (job.tries > 3) {
+        setCellBySerial_(job.serial, 'full', '未合併（檢附資料 PDF 無法處理，請分別開啟履歷自傳表與檢附資料）');
+        props.deleteProperty(k);
+        continue;
+      }
+      props.setProperty(k, JSON.stringify(job));
+      let result;
+      try {
+        const pdfFile = DriveApp.getFileById(job.pdfId);
+        const mb = pdfFile.getSize() / 1048576;
+        if (mb > SETTINGS.MERGE_MAX_MB) {
+          result = '未合併（檢附資料 ' + mb.toFixed(1) + ' MB，請分別開啟履歷自傳表與檢附資料）';
+        } else {
+          lib = lib || loadPdfLib_();
+          const resumeFile = DriveApp.getFileById(job.resumeId);
+          const out = await lib.PDFDocument.create();
+          for (const f of [resumeFile, pdfFile]) {
+            const src = await lib.PDFDocument.load(new Uint8Array(f.getBlob().getBytes()), { ignoreEncryption: true });
+            (await out.copyPages(src, src.getPageIndices())).forEach(p => out.addPage(p));
+          }
+          out.setTitle('116 PGY 甄試報名資料 ' + job.serial + ' ' + job.name);
+          const bytes = await out.save();
+          const blob = Utilities.newBlob(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)), 'application/pdf',
+            '完整報名資料_' + job.serial + '_' + job.name + '.pdf');
+          const file = DriveApp.getFolderById(job.folderId).createFile(blob);
+          result = link_(file.getUrl());
+        }
+      } catch (err) {
+        console.error('合併失敗 ' + job.serial + '：' + (err && err.stack ? err.stack : err));
+        if (job.tries < 3) continue;
+        result = '未合併（檢附資料 PDF 無法讀取，可能有加密或格式問題，請分別開啟）';
+      }
+      setCellBySerial_(job.serial, 'full', result);
+      props.deleteProperty(k);
+    }
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function loadPdfLib_() {
+  if (globalThis.PDFLib) return globalThis.PDFLib;
+  if (typeof globalThis.setTimeout !== 'function') globalThis.setTimeout = (f) => { f(); return 0; };
+  const res = UrlFetchApp.fetch(SETTINGS.PDFLIB_URL, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) throw new Error('下載 PDF 合併元件失敗：' + res.getResponseCode());
+  (0, eval)(res.getContentText());
+  return globalThis.PDFLib;
+}
+
+function setCellBySerial_(serial, key, value) {
+  const sh = sheet_();
+  const last = sh.getLastRow();
+  if (last < 2) return;
+  const sc = HEADERS.findIndex(h => h[0] === 'serial') + 1, c = HEADERS.findIndex(h => h[0] === key) + 1;
+  const vals = sh.getRange(2, sc, last - 1, 1).getValues();
+  const i = vals.findIndex(v => String(v[0]).replace(/^'/, '') === serial);
+  if (i < 0) return;
+  const cell = sh.getRange(i + 2, c);
+  if (/^=HYPERLINK\(/.test(value)) cell.setFormula(value); else cell.setValue(value);
+}
+
+/* =========================================================
    通知信
    ========================================================= */
 function sendMails_(r, folder, resumeFile) {
@@ -390,6 +569,14 @@ function sendMails_(r, folder, resumeFile) {
 function sheet_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sh = ss.getSheetByName(SETTINGS.SHEET_NAME);
+  if (sh && sh.getLastRow() > 0) {
+    // 欄位與本版不同（舊版程式建立的總表）：舊表改名保留，另建新表
+    const head = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0].map(String);
+    if (head.join('|') !== HEADERS.map(h => h[1]).join('|')) {
+      sh.setName(SETTINGS.SHEET_NAME + '_舊版_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'MMdd_HHmm'));
+      sh = null;
+    }
+  }
   if (!sh) sh = ss.insertSheet(SETTINGS.SHEET_NAME, 0);
   if (sh.getLastRow() === 0) {
     const n = HEADERS.length;
