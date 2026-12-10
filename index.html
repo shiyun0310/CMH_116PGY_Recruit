@@ -160,6 +160,7 @@ textarea{resize:vertical;min-height:140px;line-height:1.7}
 .inline em{font-style:normal;color:var(--muted);font-size:14px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
 [hidden]{display:none!important}
+.f.s2 .choices{flex-wrap:nowrap}.f.s2 .choice span{padding:8px 13px}
 .choice{position:relative}
 .choice input{position:absolute;opacity:0;pointer-events:none}
 .choice span{display:inline-block;padding:8px 16px;border:1px solid #c7d6ea;border-radius:999px;cursor:pointer;font-size:14.5px;transition:.15s;background:#fff}
@@ -440,12 +441,12 @@ footer b{color:#fff}
               <div class="f s6"><label class="lb" for="nameZh">姓名（中文）<span class="req">*</span></label><input type="text" id="nameZh" name="nameZh" required maxlength="20" autocomplete="name"><div class="err">請填寫中文姓名</div></div>
               <div class="f s6"><label class="lb" for="nameEn">姓名（英文）<span class="req">*</span></label><input type="text" id="nameEn" name="nameEn" required maxlength="60" placeholder="例：WANG, DA-MING" pattern="[A-Za-z ,.'\-]+"><div class="err">請以英文字母填寫（同護照格式）</div></div>
 
-              <div class="f s4"><label class="lb">性別<span class="req">*</span></label>
+              <div class="f s2"><label class="lb">性別<span class="req">*</span></label>
                 <div class="choices" data-required="gender">
                   <label class="choice"><input type="radio" name="gender" value="男"><span>男</span></label>
                   <label class="choice"><input type="radio" name="gender" value="女"><span>女</span></label>
                 </div><div class="err">請選擇性別</div></div>
-              <div class="f s4"><label class="lb">婚姻<span class="req">*</span></label>
+              <div class="f s2"><label class="lb">婚姻<span class="req">*</span></label>
                 <div class="choices" data-required="marital">
                   <label class="choice"><input type="radio" name="marital" value="未婚"><span>未婚</span></label>
                   <label class="choice"><input type="radio" name="marital" value="已婚"><span>已婚</span></label>
