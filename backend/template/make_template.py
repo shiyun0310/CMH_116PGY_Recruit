@@ -186,7 +186,7 @@ prof = [
     [('姓名', '{{nameZh}}'), ('英文姓名', '{{nameEn}}')],
     [('性別', '{{gender}}'), ('婚姻', '{{marital}}')],
     [('出生日期', '{{birth}}'), ('出生地', '{{birthplace}}')],
-    [('手機', '{{mobile}}'), ('甄選時段', '{{session}}')],
+    [('手機', '{{mobile}}'), ('甄試時段', '{{session}}')],
     [('E-mail', '{{email}}'), ('連絡電話', '{{telContact}}')],
 ]
 t = doc.add_table(rows=len(prof), cols=6)

@@ -44,7 +44,7 @@ const HEADERS = [
   ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['addrMail', '通訊地址'],
   ['father', '父親'], ['mother', '母親'], ['spouse', '配偶'], ['relative', '親屬在本院服務'],
   ['school', '畢業學校'], ['dept', '科系'], ['grad', '畢業年月（民國）'], ['years', '年制'], ['trainType', '訓練制度'], ['publicFunded', '公費生'],
-  ['military', '兵役狀況'], ['identity', '報考身分別'], ['session', '甄選時段'],
+  ['military', '兵役狀況'], ['identity', '報考身分別'], ['session', '甄試時段'],
   ['bioHosp', '實見習醫院／期間'], ['bioFamily', '家庭狀況及個人興趣及專長'], ['bioClub', '參與學校社團活動及擔任幹部經歷'],
   ['bioIntern', '實習階段之學習心得'], ['bioReason', '選擇本院為 PGY 訓練醫院考量原因'], ['bioFuture', '將來選擇住院醫師訓練醫院、科別及其考量因素'], ['bioSpecial', '特殊事蹟']
 ];
@@ -381,7 +381,7 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
   const dash = s => s ? String(s) : '—';
 
   const title = (p, size) => { p.setAlignment(center); p.editAsText().setFontSize(size).setBold(true); return p; };
-  title(body.getParagraphs()[0].setText('116年度奇美醫院二年期醫師畢業後一般醫學訓練甄選'), 13);
+  title(body.getParagraphs()[0].setText('116年度奇美醫院二年期醫師畢業後一般醫學訓練甄試'), 13);
   title(body.appendParagraph('履 歷 表'), 18);
 
   const t1 = body.appendTable([
@@ -405,7 +405,7 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
     ['公費生', dash(r.publicFunded)],
     ['兵役狀況', dash(r.military)],
     ['報考身分別', dash(r.identity)],
-    ['甄選時段', r.session ? '116 年 1 月 24 日（日）' + r.session : '—']
+    ['甄試時段', r.session ? '116 年 1 月 24 日（日）' + r.session : '—']
   ]);
   styleTable_(t1);
   const img = t1.getCell(0, 1).getChild(0).asParagraph().appendInlineImage(photoBlob);
@@ -416,7 +416,7 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
     .editAsText().setFontSize(9).setBold(false);
   body.appendPageBreak();
 
-  title(body.appendParagraph('116年度奇美醫院二年期醫師畢業後一般醫學訓練甄選'), 13);
+  title(body.appendParagraph('116年度奇美醫院二年期醫師畢業後一般醫學訓練甄試'), 13);
   title(body.appendParagraph('自 傳 表'), 18);
   const t2 = body.appendTable([
     ['姓名', r.nameZh],
@@ -538,7 +538,7 @@ function sendMails_(r, folder, resumeFile) {
         '<p>收到一筆新報名：</p><ul>' +
         '<li>報名序號：' + esc(r.serial) + '</li><li>姓名：' + esc(r.nameZh) + '</li>' +
         '<li>畢業學校：' + esc(r.school + ' ' + r.dept) + '</li><li>身分別：' + esc(r.identity) + '</li>' +
-        '<li>甄選時段：' + esc(r.session) + '</li>' + (r.note ? '<li>備註：' + esc(r.note) + '</li>' : '') + '</ul>' +
+        '<li>甄試時段：' + esc(r.session) + '</li>' + (r.note ? '<li>備註：' + esc(r.note) + '</li>' : '') + '</ul>' +
         '<p><a href="' + folder.getUrl() + '">開啟報名資料夾</a>' +
         (resumeFile ? '｜<a href="' + resumeFile.getUrl() + '">履歷自傳表</a>' : '') +
         '｜<a href="' + SpreadsheetApp.getActiveSpreadsheet().getUrl() + '">報名總表</a></p>'

@@ -330,7 +330,7 @@ footer b{color:#fff}
     <nav class="nav" id="nav">
       <a href="#schedule">甄試時程</a>
       <a href="#documents">應備資料</a>
-      <a href="#apply" class="cta">履歷表填寫</a>
+      <a href="#apply" class="cta">履歷資料填寫</a>
     </nav>
   </div>
 </header>
@@ -372,9 +372,9 @@ footer b{color:#fff}
       <p style="max-width:820px"><b style="color:var(--navy)">報名期間：115.12.18（週五）09 時 ～ 116.01.07（週四）17 時</b><br>申請人須透過衛生福利部一般醫學訓練選配系統網站（<a href="https://match.mohw.gov.tw/Login" target="_blank" rel="noopener">match.mohw.gov.tw</a>）報名，並於本平台完成院內履歷填寫才完成甄試報名。</p>
     </div>
     <div class="timeline">
-      <div class="tl"><div class="dot">1</div><h4>履歷表填寫</h4><div class="date">115.12.18（五）09:00 起</div><p>於本平台填寫履歷、自傳並上傳照片與 PDF 檢附資料</p></div>
+      <div class="tl"><div class="dot">1</div><h4>履歷資料填寫</h4><div class="date">115.12.18（五）09:00 起</div><p>於本平台填寫履歷、自傳並上傳照片與 PDF 檢附資料</p></div>
       <div class="tl hl"><div class="dot">2</div><h4>報名截止</h4><div class="date">116.01.07（四）17:00</div><p>逾期不受理，請提早完成報名</p></div>
-      <div class="tl hl"><div class="dot">3</div><h4>口試甄選</h4><div class="date">116.01.24（日）</div><p>口試 100%，可於報名時選擇上午／下午時段</p></div>
+      <div class="tl hl"><div class="dot">3</div><h4>甄試（口試）</h4><div class="date">116.01.24（日）</div><p>口試 100%，可於報名時選擇上午／下午時段</p></div>
       <div class="tl"><div class="dot">4</div><h4>開始訓練</h4><div class="date">116.08.01</div><p>雙主修應屆生待通過醫師第二階段考試後起訓</p></div>
     </div>
   </div>
@@ -416,7 +416,7 @@ footer b{color:#fff}
 <section id="apply">
   <div class="container">
     <div class="sec-head">
-      <h2>履歷表填寫</h2>
+      <h2>履歷資料填寫</h2>
       <p>可自由切換各步驟，請先瀏覽所有需填寫的內容並事先準備，標示 <span style="color:var(--err)">*</span> 為必填。</p>
     </div>
 
@@ -511,13 +511,13 @@ footer b{color:#fff}
           </fieldset>
 
           <fieldset>
-            <legend>甄選時段</legend>
+            <legend>甄試時段</legend>
             <div class="f s12"><label class="lb">116 年 1 月 24 日（日）可參加之時段<span class="req">*</span></label>
               <div class="choices" data-required="session">
                 <label class="choice"><input type="radio" name="session" value="上午"><span>上午</span></label>
                 <label class="choice"><input type="radio" name="session" value="下午"><span>下午</span></label>
                 <label class="choice"><input type="radio" name="session" value="皆可"><span>皆可</span></label>
-              </div><div class="err">請選擇甄選時段</div></div>
+              </div><div class="err">請選擇甄試時段</div></div>
           </fieldset>
 
           <fieldset>
@@ -662,7 +662,7 @@ footer b{color:#fff}
           </div>
           <div class="f s12" id="fPrivacy" style="margin-top:10px">
             <label class="declare" style="background:var(--sky-2);border-color:var(--line);color:#264b78;font-weight:500"><input type="checkbox" class="big" id="privacy" name="privacy">
-              <span>本人已閱讀並同意：奇美醫院蒐集上述個人資料，僅於本次 PGY 甄選作業、錄取通知及後續聘任程序範圍內處理與利用，並依個人資料保護法妥善保管。</span></label>
+              <span>本人已閱讀並同意：奇美醫院蒐集上述個人資料，僅於本次 PGY 甄試作業、錄取通知及後續聘任程序範圍內處理與利用，並依個人資料保護法妥善保管。</span></label>
             <div class="err">請同意個人資料蒐集聲明</div>
           </div>
         </div>
@@ -1005,7 +1005,7 @@ function summary(){
         ['通訊地址', v('addrMail')],
         ['連絡電話', v('telContact')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
         ['兵役狀況', mil], ['報考身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
-        ['甄選時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : ''],
+        ['甄試時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : ''],
         ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '']
       ]],
       ['學歷與家庭', 1, [
@@ -1119,14 +1119,14 @@ function buildPrint(){
   const s = summary().sections;
   const get = (sec, key) => escapeHtml((s[sec][2].find(r=>r[0]===key)||[])[1]||'');
   const img = photoURL ? `<img src="${photoURL}" alt="照片">` : '相片';
-  const head = '<p class="pa-title">116年度奇美醫院二年期醫師畢業後一般醫學訓練甄選</p>';
+  const head = '<p class="pa-title">116年度奇美醫院二年期醫師畢業後一般醫學訓練甄試</p>';
   $('#printArea').innerHTML = `
   <div class="pa-page">${head}<p class="pa-sub">履歷表</p>
     <table class="pa-tb">
       <tr><th>姓名</th><td>${v('nameZh')}<br>${v('nameEn')}</td><th>性別</th><td>${v('gender')}</td><td class="pa-photo" rowspan="4">${img}</td></tr>
       <tr><th>出生日（民國）</th><td>${get(0,'出生日（民國）')}</td><th>婚姻</th><td>${v('marital')}</td></tr>
       <tr><th>出生地</th><td>${get(0,'出生地')}</td><th>手機</th><td>${v('mobile')}</td></tr>
-      <tr><th>甄選時段</th><td colspan="3">${get(0,'甄選時段')}</td></tr>
+      <tr><th>甄試時段</th><td colspan="3">${get(0,'甄試時段')}</td></tr>
       <tr><th>通訊地址</th><td colspan="4">${v('addrMail')}</td></tr>
       <tr><th>連絡電話</th><td>${v('telContact')}</td><th>E-mail</th><td colspan="2">${v('email')}</td></tr>
       <tr><th>畢業學校／科系</th><td colspan="2">${get(1,'畢業學校／科系')}</td><th>畢業年月</th><td>${get(1,'畢業年月')}</td></tr>
