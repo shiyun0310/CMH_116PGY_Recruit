@@ -344,6 +344,7 @@ footer b{color:#fff}
       <div class="hero-actions">
         <a class="btn btn-white" href="#apply">立即填寫履歷 →</a>
         <a class="btn btn-ghost" href="#documents">查看應備資料</a>
+        <a class="btn btn-ghost" href="docs/116-PGY-brochure.pdf" target="_blank" rel="noopener">查看招募簡章</a>
       </div>
     </div>
     <aside class="countdown-card" aria-label="報名截止倒數">
@@ -426,7 +427,8 @@ footer b{color:#fff}
         <button type="button" data-go="0" class="active"><span class="n">1</span><span class="t">基本資料</span></button>
         <button type="button" data-go="1"><span class="n">2</span><span class="t">學歷與家庭</span></button>
         <button type="button" data-go="2"><span class="n">3</span><span class="t">自傳</span></button>
-        <button type="button" data-go="3"><span class="n">4</span><span class="t">上傳與確認</span></button>
+        <button type="button" data-go="3"><span class="n">4</span><span class="t">上傳檢附資料</span></button>
+        <button type="button" data-go="4"><span class="n">5</span><span class="t">確認送出</span></button>
       </div>
       <div class="progress"><i id="progressBar"></i></div>
 
@@ -616,8 +618,8 @@ footer b{color:#fff}
 
         <!-- ===== Step 4 ===== -->
         <div class="step" data-step="3">
-          <h3>上傳檢附資料與確認</h3>
-          <p class="hint">請將檢附資料依序合併為「一個 PDF 檔」上傳，並確認以下報名內容。</p>
+          <h3>上傳檢附資料</h3>
+          <p class="hint">請將下列檢附資料依編號順序合併為「一個 PDF 檔」後上傳；如無該項資料，請直接略過，後續項目依序遞補即可。</p>
 
           <fieldset>
             <legend>檢附資料（PDF）</legend>
@@ -644,6 +646,12 @@ footer b{color:#fff}
               <div class="err" id="pdfErr">請上傳 PDF 檔（50MB 以內）</div>
             </div>
           </fieldset>
+        </div>
+
+        <!-- ===== Step 5 ===== -->
+        <div class="step" data-step="4">
+          <h3>報名內容確認</h3>
+          <p class="hint">送出前請逐項核對以下內容；如需修改，請點各區塊右側的「修改」。確認無誤後勾選聲明，再按「確認送出報名」。</p>
 
           <div id="reviewBox"></div>
 
@@ -864,8 +872,8 @@ function validateStep(i){
     const bad = !id || !radioVal('identitySub' + (parseInt(id)-1));
     if (!setInvalid($('#fIdentity'), bad)) ok = false;
   }
-  if (i === 3){
-    if (!setInvalid($('#fPdf'), !pdfFile)) ok = false;
+  if (i === 3 && !setInvalid($('#fPdf'), !pdfFile)) ok = false;
+  if (i === 4){
     if (!setInvalid($('#fDeclare'), !$('#declare').checked)) ok = false;
     if (!setInvalid($('#fPrivacy'), !$('#privacy').checked)) ok = false;
   }
@@ -877,7 +885,7 @@ form.addEventListener('change', e => { const f = fieldOf(e.target); if (f && f.c
   if (e.target.name && e.target.name.startsWith('identity')) $('#fIdentity').classList.remove('invalid'); });
 
 /* ---------- 步驟控制 ---------- */
-let cur = 0; const total = 4;
+let cur = 0; const total = 5;
 function go(n, scroll=true){
   cur = n;
   $$('.step').forEach(s => s.classList.toggle('active', +s.dataset.step === n));
@@ -992,16 +1000,16 @@ function summary(){
   return {
     d, sections: [
       ['基本資料', 0, [
-        ['姓名', `${v('nameZh')}（${v('nameEn')}）`], ['性別', v('gender')], ['婚姻', v('marital')],
+        ['姓名', v('nameZh') && v('nameEn') ? `${v('nameZh')}（${v('nameEn')}）` : v('nameZh')], ['性別', v('gender')], ['婚姻', v('marital')],
         ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', bp],
         ['通訊地址', v('addrMail')],
         ['連絡電話', v('telContact')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
         ['兵役狀況', mil], ['報考身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
         ['甄選時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : ''],
-        ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '尚未上傳']
+        ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '']
       ]],
       ['學歷與家庭', 1, [
-        ['畢業學校／科系', `${schoolText(v('school'), v('schoolOther'))}　${v('dept')}`],
+        ['畢業學校／科系', [schoolText(v('school'), v('schoolOther')), v('dept')].filter(Boolean).join('　')],
         ['畢業年月', v('gradY') ? `${v('gradY')} 年 ${v('gradM')} 月` : ''], ['年制', v('years') && (isNaN(v('years')) ? v('years') : v('years')+' 年制')],
         ['訓練制度', v('trainType')], ['公費生', v('publicFunded')],
         ['父親', person('fatherName','fatherJob','fatherOrg')], ['母親', person('motherName','motherJob','motherOrg')],
@@ -1010,13 +1018,19 @@ function summary(){
       ]],
       ['自傳', 2, [
         ['實見習醫院／期間', v('bioHosp')], ...essays.map(([k,t]) => [t, v(k)])
+      ]],
+      ['檢附資料', 3, [
+        ['PDF 檔案', pdfFile ? `${pdfFile.name}（${fmtSize(pdfFile.size)}）` : '']
       ]]
     ]
   };
 }
 function buildReview(){
   const s = summary();
-  $('#reviewBox').innerHTML = '<h4 style="color:var(--navy);margin:6px 0 12px">報名內容確認</h4>' + s.sections.map(([title, step, rows]) => `
+  const missing = s.sections.reduce((n, [, , rows]) => n + rows.filter(([, val]) => !val || val === '尚未上傳').length, 0);
+  $('#reviewBox').innerHTML = (missing
+      ? `<div class="note warn" style="margin:0 0 14px">尚有 <b>${missing}</b> 個欄位未填寫（紅字標示），請點「修改」補齊後再送出。</div>`
+      : '<div class="note" style="margin:0 0 14px">✓ 必填資料皆已填寫，請再次核對內容是否正確。</div>') + s.sections.map(([title, step, rows]) => `
     <div class="review"><h4>${title}<button type="button" data-edit="${step}">修改</button></h4>
       <dl>${rows.map(([k,val]) => `<dt>${escapeHtml(k)}</dt><dd>${val ? escapeHtml(val) : '<span style="color:var(--err)">尚未填寫</span>'}</dd>`).join('')}</dl></div>`).join('');
   $$('[data-edit]').forEach(b => b.addEventListener('click', () => go(+b.dataset.edit)));
