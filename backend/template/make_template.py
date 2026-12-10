@@ -186,8 +186,8 @@ prof = [
     [('姓名', '{{nameZh}}'), ('英文姓名', '{{nameEn}}')],
     [('性別', '{{gender}}'), ('婚姻', '{{marital}}')],
     [('出生日期', '{{birth}}'), ('出生地', '{{birthplace}}')],
-    [('身分證字號', '{{idNo}}'), ('甄選時段', '{{session}}')],
-    [('手機', '{{mobile}}'), ('E-mail', '{{email}}')],
+    [('手機', '{{mobile}}'), ('甄選時段', '{{session}}')],
+    [('E-mail', '{{email}}'), ('連絡電話', '{{telContact}}')],
 ]
 t = doc.add_table(rows=len(prof), cols=6)
 no_table_borders(t)
@@ -213,16 +213,13 @@ run(pp, '{{photo}}', 9, False, MUTED)
 section('01', '聯絡資訊')
 kv_table([
     [('通訊地址', '{{addrMail}}')],
-    [('戶籍地址', '{{addrHome}}')],
-    [('連絡電話', '{{telContact}}'), ('戶籍電話', '{{telHome}}')],
+    [('戶籍電話', '{{telHome}}')],
 ])
 
-section('02', '家庭狀況')
+section('02', '兵役與報考身分')
 kv_table([
-    [('父親', '{{father}}')],
-    [('母親', '{{mother}}')],
-    [('配偶', '{{spouse}}')],
-    [('親屬在本院服務', '{{relative}}')],
+    [('兵役狀況', '{{military}}')],
+    [('報考身分別', '{{identity}}')],
 ])
 
 section('03', '學歷')
@@ -230,13 +227,14 @@ kv_table([
     [('畢業學校', '{{school}}'), ('科系', '{{dept}}')],
     [('畢業年月', '{{grad}}'), ('年制', '{{years}}')],
     [('訓練制度', '{{trainType}}'), ('公費生', '{{publicFunded}}')],
-    [('實習醫院', '{{internHosp}}')],
 ])
 
-section('04', '兵役與身分別')
+section('04', '家庭狀況')
 kv_table([
-    [('兵役狀況', '{{military}}')],
-    [('身分別', '{{identity}}')],
+    [('父親', '{{father}}')],
+    [('母親', '{{mother}}')],
+    [('配偶', '{{spouse}}')],
+    [('親屬在本院服務', '{{relative}}')],
 ])
 
 # ================= PAGE 2+：自傳 =================

@@ -316,9 +316,7 @@ footer b{color:#fff}
     <button class="menu-btn" id="menuBtn" aria-label="開啟選單" aria-expanded="false"><span></span><span></span><span></span></button>
     <nav class="nav" id="nav">
       <a href="#schedule">甄試時程</a>
-      <a href="#qualify">甄試資格</a>
       <a href="#documents">應備資料</a>
-      <a href="#faq">注意事項</a>
       <a href="#apply" class="cta">線上報名</a>
     </nav>
   </div>
@@ -332,7 +330,7 @@ footer b{color:#fff}
       <h1><span>奇美醫療財團法人奇美醫院</span>116 年度畢業後一般醫學訓練<br>PGY 醫師招考</h1>
       <div class="hero-actions">
         <a class="btn btn-white" href="#apply">立即線上報名 →</a>
-        <a class="btn btn-ghost" href="#qualify">查看招考簡章</a>
+        <a class="btn btn-ghost" href="#documents">查看應備資料</a>
       </div>
     </div>
     <aside class="countdown-card" aria-label="報名截止倒數">
@@ -368,39 +366,6 @@ footer b{color:#fff}
       <div class="tl hl"><div class="dot">3</div><h4>口試甄選</h4><div class="date">116.01.24（日）</div><p>口試 100%，可於報名時選擇上午／下午時段</p></div>
       <div class="tl"><div class="dot">4</div><h4>開始訓練</h4><div class="date">116.08.01</div><p>雙主修應屆生待通過醫師第二階段考試後起訓</p></div>
     </div>
-  </div>
-</section>
-
-<!-- ============ Qualification ============ -->
-<section id="qualify" class="alt">
-  <div class="container">
-    <div class="sec-head">
-      <div class="eyebrow">QUALIFICATIONS</div>
-      <h2>甄試資格</h2>
-      <p>依衛生福利部公告之申請人資格，符合下列資格之一，且<b>非軍費生</b>者，得申請選配。</p>
-    </div>
-    <div class="grid-2">
-      <div class="card qual"><div class="num">一</div><div>
-        <h4>新制畢業生</h4>
-        <ol>
-          <li><b>應屆：</b>公立或立案之私立大學、獨立學院醫學系六年制、學士後醫學系四年制或中醫學系選醫學系雙主修七年制 116 年應屆畢業生。</li>
-          <li><b>非應屆：</b>上述學制 115 年度（含）以前畢業生，預計於 116 年 8 月 1 日起可接受一般醫學訓練者。</li>
-        </ol>
-      </div></div>
-      <div class="card qual"><div class="num">二</div><div>
-        <h4>舊制應屆及非應屆畢業生</h4>
-        <p>公立或立案之私立大學、獨立學院醫學系七年制、學士後醫學系五年制或中醫學系選醫學系雙主修八年制畢業生，預計於 116 年 8 月 1 日起可接受一年期一般醫學訓練者。</p>
-      </div></div>
-      <div class="card qual"><div class="num">三</div><div>
-        <h4>國外醫學系畢業生</h4>
-        <p>符合教育部採認規定之國外大學、獨立學院醫學系、科畢業，預計於 116 年 8 月 1 日起可接受一般醫學訓練者。</p>
-      </div></div>
-      <div class="card qual"><div class="num">四</div><div>
-        <h4>國考與兵役</h4>
-        <p>以上資格者經選配成功，仍須於當年度訓練開始前<b>通過醫師第二階段考試</b>。82 年次（含）以前出生之男性，兵役狀況應符合：免役、於訓練年度預計可服役期滿屆退或將申請延期徵集；83 年次以後出生之役男則無特殊限制。</p>
-      </div></div>
-    </div>
-    <div class="note">延期徵集應依內政部 108 年 6 月 12 日內授役徵字第 1081024597 號函規定辦理。應屆中醫學系選醫學系雙主修者經選配成功，待通過醫師第二階段考試後起訓。</div>
   </div>
 </section>
 
@@ -451,10 +416,9 @@ footer b{color:#fff}
     <form class="form-shell" id="appForm" novalidate autocomplete="on">
       <div class="stepper" id="stepper" role="tablist">
         <button type="button" data-go="0" class="active"><span class="n">1</span><span class="t">基本資料</span></button>
-        <button type="button" data-go="1"><span class="n">2</span><span class="t">家庭與學歷</span></button>
-        <button type="button" data-go="2"><span class="n">3</span><span class="t">兵役與身分</span></button>
-        <button type="button" data-go="3"><span class="n">4</span><span class="t">自傳</span></button>
-        <button type="button" data-go="4"><span class="n">5</span><span class="t">上傳與確認</span></button>
+        <button type="button" data-go="1"><span class="n">2</span><span class="t">學歷與家庭</span></button>
+        <button type="button" data-go="2"><span class="n">3</span><span class="t">自傳</span></button>
+        <button type="button" data-go="3"><span class="n">4</span><span class="t">上傳與確認</span></button>
       </div>
       <div class="progress"><i id="progressBar"></i></div>
 
@@ -489,7 +453,6 @@ footer b{color:#fff}
                 </div><div class="err">請選擇完整出生日期</div></div>
 
               <div class="f s4"><label class="lb" for="birthplace">出生地（縣市）<span class="req">*</span></label><select id="birthplace" name="birthplace" required></select><div class="err">請選擇出生地</div></div>
-              <div class="f s8"><label class="lb" for="idNo">身分證字號（統一證號）<span class="req">*</span></label><input type="text" id="idNo" name="idNo" required maxlength="10" placeholder="例：A123456789" style="text-transform:uppercase" autocomplete="off"><div class="err">身分證字號／統一證號格式不正確</div></div>
             </div>
           </fieldset>
 
@@ -497,14 +460,55 @@ footer b{color:#fff}
             <legend>聯絡方式</legend>
             <div class="row">
               <div class="f s12"><label class="lb" for="addrMail">通訊地址<span class="req">*</span></label><input type="text" id="addrMail" name="addrMail" required placeholder="含郵遞區號，例：710 臺南市永康區中華路 901 號" autocomplete="street-address"><div class="err">請填寫通訊地址</div></div>
-              <div class="f s12"><label class="lb" for="addrHome">戶籍地址<span class="req">*</span>
-                <label style="font-weight:400;font-size:13px;margin-left:12px;cursor:pointer"><input type="checkbox" id="sameAddr"> 同通訊地址</label></label>
-                <input type="text" id="addrHome" name="addrHome" required><div class="err">請填寫戶籍地址</div></div>
               <div class="f s4"><label class="lb" for="telContact">連絡電話<span class="opt">選填</span></label><input type="tel" id="telContact" name="telContact" placeholder="(06) 281-2811"></div>
               <div class="f s4"><label class="lb" for="telHome">戶籍電話<span class="opt">選填</span></label><input type="tel" id="telHome" name="telHome" placeholder="(06) 000-0000"></div>
               <div class="f s4"><label class="lb" for="mobile">手機<span class="req">*</span></label><input type="tel" id="mobile" name="mobile" required placeholder="09xx-xxx-xxx" autocomplete="tel"><div class="err">請填寫正確手機號碼（09 開頭共 10 碼）</div></div>
               <div class="f s12"><label class="lb" for="email">E-mail<span class="req">*</span></label><input type="email" id="email" name="email" required placeholder="甄試相關通知將寄送至此信箱" autocomplete="email"><div class="err">請填寫正確的 E-mail</div></div>
             </div>
+          </fieldset>
+
+          <fieldset id="militaryBox">
+            <legend>兵役狀況（男性填寫）</legend>
+            <p class="hint" style="margin:0 0 10px">82 年次（含）以前出生之男性，兵役狀況須符合簡章規定；女性免填。</p>
+            <div class="row">
+              <div class="f s12"><label class="lb">兵役狀況<span class="req">*</span></label>
+                <div class="choices" data-required="military">
+                  <label class="choice"><input type="radio" name="military" value="免役"><span>1. 免役</span></label>
+                  <label class="choice"><input type="radio" name="military" value="役畢"><span>2. 役畢</span></label>
+                  <label class="choice"><input type="radio" name="military" value="現役中"><span>3. 現役中（請填預計退伍日）</span></label>
+                  <label class="choice"><input type="radio" name="military" value="體位判定中"><span>4. 體位判定中</span></label>
+                  <label class="choice"><input type="radio" name="military" value="尚未入伍"><span>5. 尚未入伍（尚未收到入伍通知）</span></label>
+                  <label class="choice"><input type="radio" name="military" value="已收到入伍通知"><span>6. 已收到入伍通知（請填預計入伍日）</span></label>
+                </div><div class="err">請選擇兵役狀況</div></div>
+            </div>
+            <div class="row cond" id="dischargeRow">
+              <div class="f s4"><label class="lb" for="dischargeDate">預計退伍日期<span class="req">*</span></label><input type="date" id="dischargeDate" name="dischargeDate"><div class="err">請填寫預計退伍日期</div></div>
+            </div>
+            <div class="row cond" id="enlistRow">
+              <div class="f s4"><label class="lb" for="enlistDate">預計入伍日期<span class="req">*</span></label><input type="date" id="enlistDate" name="enlistDate"><div class="err">請填寫預計入伍日期</div></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>報考身分別<span class="req" style="color:var(--err)"> *</span></legend>
+            <p class="hint" style="margin:0 0 10px">請依照以下身分別勾選。</p>
+            <div class="f s12" id="fIdentity" style="margin-bottom:12px">
+              <div id="identityList"></div>
+              <div class="err">請選擇身分別及國考狀態</div>
+            </div>
+            <div class="row cond" id="identityOtherRow">
+              <div class="f s12"><label class="lb" for="identityOther">「其他」請說明<span class="req">*</span></label><input type="text" id="identityOther" name="identityOther"><div class="err">請填寫說明</div></div>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>甄選時段</legend>
+            <div class="f s12"><label class="lb">116 年 1 月 24 日（日）可參加之時段<span class="req">*</span></label>
+              <div class="choices" data-required="session">
+                <label class="choice"><input type="radio" name="session" value="上午"><span>上午</span></label>
+                <label class="choice"><input type="radio" name="session" value="下午"><span>下午</span></label>
+                <label class="choice"><input type="radio" name="session" value="皆可"><span>皆可</span></label>
+              </div><div class="err">請選擇甄選時段</div></div>
           </fieldset>
 
           <fieldset>
@@ -527,8 +531,37 @@ footer b{color:#fff}
 
         <!-- ===== Step 2 ===== -->
         <div class="step" data-step="1">
-          <h3>履歷表｜家庭與學歷</h3>
+          <h3>履歷表｜學歷與家庭</h3>
           <p class="hint">父母資料如不便填寫職業或服務單位，可填「無」或「退休」。</p>
+
+          <fieldset>
+            <legend>學歷</legend>
+            <div class="row">
+              <div class="f s6"><label class="lb" for="school">畢業學校<span class="req">*</span></label><input type="text" id="school" name="school" required list="schoolList" placeholder="例：國立成功大學"><div class="err">請填寫畢業學校</div>
+                <datalist id="schoolList">
+                  <option>國立臺灣大學</option><option>國立陽明交通大學</option><option>國立成功大學</option><option>國防醫學院</option>
+                  <option>臺北醫學大學</option><option>中山醫學大學</option><option>中國醫藥大學</option><option>高雄醫學大學</option>
+                  <option>長庚大學</option><option>輔仁大學</option><option>馬偕醫學院</option><option>慈濟大學</option><option>義守大學</option>
+                </datalist></div>
+              <div class="f s6"><label class="lb" for="dept">科系<span class="req">*</span></label><input type="text" id="dept" name="dept" required list="deptList" placeholder="例：醫學系"><div class="err">請填寫科系</div>
+                <datalist id="deptList"><option>醫學系</option><option>學士後醫學系</option><option>中醫學系（選醫學系雙主修）</option><option>學士後中醫學系</option></datalist></div>
+              <div class="f s4"><label class="lb">畢業年月（民國）<span class="req">*</span></label>
+                <div class="inline"><select name="gradY" id="gradY" required aria-label="畢業年"></select><em>年</em><select name="gradM" id="gradM" required aria-label="畢業月"></select><em>月</em></div>
+                <div class="err">請選擇畢業年月</div></div>
+              <div class="f s4"><label class="lb" for="years">年制<span class="req">*</span></label>
+                <select id="years" name="years" required><option value="">請選擇</option><option value="4">四年制</option><option value="5">五年制</option><option value="6">六年制</option><option value="7">七年制</option><option value="8">八年制</option><option value="其他">其他（國外學制）</option></select><div class="err">請選擇年制</div></div>
+              <div class="f s4"><label class="lb">訓練制度<span class="req">*</span></label>
+                <div class="choices" data-required="trainType">
+                  <label class="choice"><input type="radio" name="trainType" value="二年期"><span>二年期</span></label>
+                  <label class="choice"><input type="radio" name="trainType" value="一年期(舊制)"><span>一年期（舊制）</span></label>
+                </div><div class="err">請選擇</div></div>
+              <div class="f s4"><label class="lb">公費生<span class="req">*</span></label>
+                <div class="choices" data-required="publicFunded">
+                  <label class="choice"><input type="radio" name="publicFunded" value="否"><span>否</span></label>
+                  <label class="choice"><input type="radio" name="publicFunded" value="是"><span>是</span></label>
+                </div><div class="err">請選擇</div></div>
+            </div>
+          </fieldset>
 
           <fieldset>
             <legend>家庭成員</legend>
@@ -559,93 +592,10 @@ footer b{color:#fff}
               <div class="f s3"><label class="lb" for="relName">姓名<span class="req">*</span></label><input type="text" id="relName" name="relName"><div class="err">必填</div></div>
             </div>
           </fieldset>
-
-          <fieldset>
-            <legend>學歷</legend>
-            <div class="row">
-              <div class="f s6"><label class="lb" for="school">畢業學校<span class="req">*</span></label><input type="text" id="school" name="school" required list="schoolList" placeholder="例：國立成功大學"><div class="err">請填寫畢業學校</div>
-                <datalist id="schoolList">
-                  <option>國立臺灣大學</option><option>國立陽明交通大學</option><option>國立成功大學</option><option>國防醫學院</option>
-                  <option>臺北醫學大學</option><option>中山醫學大學</option><option>中國醫藥大學</option><option>高雄醫學大學</option>
-                  <option>長庚大學</option><option>輔仁大學</option><option>馬偕醫學院</option><option>慈濟大學</option><option>義守大學</option>
-                </datalist></div>
-              <div class="f s6"><label class="lb" for="dept">科系<span class="req">*</span></label><input type="text" id="dept" name="dept" required list="deptList" placeholder="例：醫學系"><div class="err">請填寫科系</div>
-                <datalist id="deptList"><option>醫學系</option><option>學士後醫學系</option><option>中醫學系（選醫學系雙主修）</option><option>學士後中醫學系</option></datalist></div>
-              <div class="f s4"><label class="lb">畢業年月（民國）<span class="req">*</span></label>
-                <div class="inline"><select name="gradY" id="gradY" required aria-label="畢業年"></select><em>年</em><select name="gradM" id="gradM" required aria-label="畢業月"></select><em>月</em></div>
-                <div class="err">請選擇畢業年月</div></div>
-              <div class="f s4"><label class="lb" for="years">年制<span class="req">*</span></label>
-                <select id="years" name="years" required><option value="">請選擇</option><option value="4">四年制</option><option value="5">五年制</option><option value="6">六年制</option><option value="7">七年制</option><option value="8">八年制</option><option value="其他">其他（國外學制）</option></select><div class="err">請選擇年制</div></div>
-              <div class="f s4"><label class="lb">訓練制度<span class="req">*</span></label>
-                <div class="choices" data-required="trainType">
-                  <label class="choice"><input type="radio" name="trainType" value="二年期"><span>二年期</span></label>
-                  <label class="choice"><input type="radio" name="trainType" value="一年期(舊制)"><span>一年期（舊制）</span></label>
-                </div><div class="err">請選擇</div></div>
-              <div class="f s8"><label class="lb" for="internHosp">實習醫院<span class="req">*</span></label><input type="text" id="internHosp" name="internHosp" required><div class="err">請填寫實習醫院</div></div>
-              <div class="f s4"><label class="lb">公費生<span class="req">*</span></label>
-                <div class="choices" data-required="publicFunded">
-                  <label class="choice"><input type="radio" name="publicFunded" value="否"><span>否</span></label>
-                  <label class="choice"><input type="radio" name="publicFunded" value="是"><span>是</span></label>
-                </div><div class="err">請選擇</div></div>
-            </div>
-          </fieldset>
         </div>
 
         <!-- ===== Step 3 ===== -->
         <div class="step" data-step="2">
-          <h3>履歷表｜兵役、身分別與甄選時段</h3>
-          <p class="hint">82 年次（含）以前出生之男性，兵役狀況須符合簡章規定；女性申請人兵役欄位可免填。</p>
-
-          <fieldset id="militaryBox">
-            <legend>兵役狀況</legend>
-            <div class="row">
-              <div class="f s12"><label class="lb">出生年次<span class="req">*</span></label>
-                <div class="choices" data-required="birthGroup">
-                  <label class="choice"><input type="radio" name="birthGroup" value="82年次前"><span>82 年次（含）前</span></label>
-                  <label class="choice"><input type="radio" name="birthGroup" value="83年次後"><span>83 年次後</span></label>
-                </div><div class="err">請選擇</div></div>
-              <div class="f s12"><label class="lb">兵役狀況<span class="req">*</span></label>
-                <div class="choices" data-required="military">
-                  <label class="choice"><input type="radio" name="military" value="免役"><span>免役</span></label>
-                  <label class="choice"><input type="radio" name="military" value="役畢"><span>役畢</span></label>
-                  <label class="choice"><input type="radio" name="military" value="現役"><span>現役</span></label>
-                  <label class="choice"><input type="radio" name="military" value="體位判定中"><span>體位判定中</span></label>
-                  <label class="choice"><input type="radio" name="military" value="申請提前入伍"><span>申請提前入伍</span></label>
-                  <label class="choice"><input type="radio" name="military" value="其他"><span>其他</span></label>
-                </div><div class="err">請選擇兵役狀況</div></div>
-            </div>
-            <div class="row cond" id="dischargeRow">
-              <div class="f s4"><label class="lb" for="dischargeDate">預計退伍日期<span class="req">*</span></label><input type="date" id="dischargeDate" name="dischargeDate"><div class="err">請填寫預計退伍日期</div></div>
-            </div>
-            <div class="row cond" id="militaryNoteRow">
-              <div class="f s12"><label class="lb" for="militaryNote">兵役狀況說明<span class="req">*</span></label><input type="text" id="militaryNote" name="militaryNote" placeholder="請說明體位判定進度或其他狀況"><div class="err">請填寫說明</div></div>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>請依照以下身分別勾選<span class="req" style="color:var(--err)"> *</span></legend>
-            <div class="f s12" id="fIdentity" style="margin-bottom:12px">
-              <div id="identityList"></div>
-              <div class="err">請選擇身分別及國考狀態</div>
-            </div>
-            <div class="row cond" id="identityOtherRow">
-              <div class="f s12"><label class="lb" for="identityOther">「其他」請說明<span class="req">*</span></label><input type="text" id="identityOther" name="identityOther"><div class="err">請填寫說明</div></div>
-            </div>
-          </fieldset>
-
-          <fieldset>
-            <legend>甄選時段</legend>
-            <div class="f s12"><label class="lb">116 年 1 月 24 日（日）可參加之時段<span class="req">*</span></label>
-              <div class="choices" data-required="session">
-                <label class="choice"><input type="radio" name="session" value="上午"><span>上午</span></label>
-                <label class="choice"><input type="radio" name="session" value="下午"><span>下午</span></label>
-                <label class="choice"><input type="radio" name="session" value="皆可"><span>皆可</span></label>
-              </div><div class="err">請選擇甄選時段</div></div>
-          </fieldset>
-        </div>
-
-        <!-- ===== Step 4 ===== -->
-        <div class="step" data-step="3">
           <h3>自傳表</h3>
           <p class="hint">請以第一人稱真誠撰寫，各欄建議 200–800 字（上限 1,200 字），內容將作為口試參考。</p>
 
@@ -661,8 +611,8 @@ footer b{color:#fff}
           <div id="essays"></div>
         </div>
 
-        <!-- ===== Step 5 ===== -->
-        <div class="step" data-step="4">
+        <!-- ===== Step 4 ===== -->
+        <div class="step" data-step="3">
           <h3>上傳檢附資料與確認</h3>
           <p class="hint">請將檢附資料依序合併為「一個 PDF 檔」上傳，並確認以下報名內容。</p>
 
@@ -716,30 +666,6 @@ footer b{color:#fff}
         </div>
       </div>
     </form>
-  </div>
-</section>
-
-<!-- ============ FAQ ============ -->
-<section id="faq" class="alt">
-  <div class="container" style="max-width:900px">
-    <div class="sec-head">
-      <div class="eyebrow">NOTICE</div>
-      <h2>注意事項</h2>
-    </div>
-    <details open><summary>報名與選配系統的關係？</summary>
-      <p>申請人須透過衛生福利部一般醫學訓練選配系統網站（<a href="https://match.mohw.gov.tw/Login" target="_blank" rel="noopener">https://match.mohw.gov.tw/Login</a>）進行報名及志願填報，以完成一般醫學訓練機構之選定；本平台為奇美醫院院內甄試報名及履歷收件之用，兩者皆須完成。</p></details>
-    <details><summary>因兵役無法如期報到怎麼辦？</summary>
-      <p>因兵役狀況無法如期辦理報到者，視情況依退伍日期調整。體位尚在判定中者，請於線上履歷「兵役狀況」中註明。</p></details>
-    <details><summary>中醫學系選醫學系雙主修應屆生何時起訓？</summary>
-      <p>應屆中醫學系選醫學系雙主修者經選配成功，待通過醫師第二階段考試後開始訓練。</p></details>
-    <details><summary>PGY2 分組如何甄選？</summary>
-      <p>PGY2 分組（內／外／婦／兒組）以本院 PGY1 為優先甄選，於隔年 3–4 月進行各組志願選填，由科部甄選決定。</p></details>
-    <details><summary>可以寄送紙本資料嗎？</summary>
-      <p>不行。本院採線上報名方式收取履歷，恕不收取任何紙本資料，請於 116 年 1 月 7 日（星期四）17:00 前於本平台完成報名，逾期不受理。</p></details>
-    <details><summary>資料不實的處理方式？</summary>
-      <p>所附資格證明文件如有偽造、變造或不實等情事者，將通報衛生福利部取消其應考資格及錄取資格。</p></details>
-    <details><summary>可以分次填寫嗎？</summary>
-      <p>可以。文字內容會自動暫存在您目前使用的裝置與瀏覽器中；更換裝置、使用無痕模式或清除瀏覽紀錄將無法保留。照片與 PDF 檔案不會暫存，請於送出前重新確認已上傳。</p></details>
   </div>
 </section>
 
@@ -877,8 +803,8 @@ function refreshConditional(){
   $('#spouseRow').classList.toggle('show', radioVal('marital')==='已婚');
   $('#relativeRow').classList.toggle('show', radioVal('relative')==='有');
   const mil = radioVal('military');
-  $('#dischargeRow').classList.toggle('show', mil==='現役');
-  $('#militaryNoteRow').classList.toggle('show', mil==='體位判定中' || mil==='其他');
+  $('#dischargeRow').classList.toggle('show', mil==='現役中');
+  $('#enlistRow').classList.toggle('show', mil==='已收到入伍通知');
   const female = radioVal('gender')==='女';
   $('#militaryBox').style.display = female ? 'none' : '';
   const idSel = radioVal('identity');
@@ -890,25 +816,7 @@ function refreshConditional(){
 }
 form.addEventListener('change', refreshConditional);
 form.addEventListener('input', refreshConditional);
-$('#sameAddr').addEventListener('change', e => {
-  if (e.target.checked){ $('#addrHome').value = $('#addrMail').value; $('#addrHome').readOnly = true; }
-  else $('#addrHome').readOnly = false;
-  save();
-});
-$('#addrMail').addEventListener('input', () => { if ($('#sameAddr').checked) $('#addrHome').value = $('#addrMail').value; });
-
 /* ---------- 驗證 ---------- */
-function checkTwId(v){
-  v = v.toUpperCase();
-  const letters = 'ABCDEFGHJKLMNPQRSTUVXYWZIO';
-  if (/^[A-Z][12890]\d{8}$/.test(v)){            // 身分證 / 新式統一證號
-    const n = letters.indexOf(v[0]) + 10;
-    const digits = [Math.floor(n/10), n%10, ...v.slice(1).split('').map(Number)];
-    const w = [1,9,8,7,6,5,4,3,2,1,1];
-    return digits.reduce((s,d,i)=>s+d*w[i],0) % 10 === 0;
-  }
-  return /^[A-Z][A-D]\d{8}$/.test(v);           // 舊式居留證統一證號
-}
 const fieldOf = el => el.closest('.f');
 function setInvalid(f, bad){ if (f) f.classList.toggle('invalid', bad); return !bad; }
 
@@ -924,13 +832,12 @@ function validateStep(i){
   };
   // text / select / textarea
   $$('input[type=text],input[type=email],input[type=tel],input[type=date],select,textarea', step).forEach(el => {
-    if (el.readOnly && el.id !== 'addrHome') return;
+    if (el.readOnly) return;
     const f = fieldOf(el); if (!f) return;
     const cond = el.closest('.cond');
     const required = el.required || (cond && cond.classList.contains('show') && f.querySelector('.req'));
     if (!required || !visible(el)) { if (!cond || !cond.classList.contains('show')) f.classList.remove('invalid'); return; }
     let bad = !el.value.trim();
-    if (!bad && el.id==='idNo') bad = !checkTwId(el.value.trim());
     if (!bad && el.type==='email') bad = !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(el.value.trim());
     if (!bad && el.id==='mobile') bad = !/^09\d{8}$/.test(el.value.replace(/[\s-]/g,''));
     if (!bad && el.id==='nameEn') bad = !/^[A-Za-z ,.'\-]+$/.test(el.value.trim());
@@ -945,12 +852,12 @@ function validateStep(i){
     if (!setInvalid(fieldOf(g), !radioVal(g.dataset.required))) ok = false;
   });
   if (i === 0 && !setInvalid($('#fPhoto'), !photoFile)) ok = false;
-  if (i === 2){
+  if (i === 0){
     const id = radioVal('identity');
     const bad = !id || !radioVal('identitySub' + (parseInt(id)-1));
     if (!setInvalid($('#fIdentity'), bad)) ok = false;
   }
-  if (i === 4){
+  if (i === 3){
     if (!setInvalid($('#fPdf'), !pdfFile)) ok = false;
     if (!setInvalid($('#fDeclare'), !$('#declare').checked)) ok = false;
     if (!setInvalid($('#fPrivacy'), !$('#privacy').checked)) ok = false;
@@ -961,10 +868,9 @@ function validateStep(i){
 form.addEventListener('input', e => { const f = fieldOf(e.target); if (f && f.classList.contains('invalid')) f.classList.remove('invalid'); });
 form.addEventListener('change', e => { const f = fieldOf(e.target); if (f && f.classList.contains('invalid')) f.classList.remove('invalid');
   if (e.target.name && e.target.name.startsWith('identity')) $('#fIdentity').classList.remove('invalid'); });
-$('#idNo').addEventListener('blur', e => e.target.value = e.target.value.toUpperCase().trim());
 
 /* ---------- 步驟控制 ---------- */
-let cur = 0; const total = 5;
+let cur = 0; const total = 4;
 function go(n, scroll=true){
   cur = n;
   $$('.step').forEach(s => s.classList.toggle('active', +s.dataset.step === n));
@@ -974,7 +880,7 @@ function go(n, scroll=true){
   $('#nextBtn').style.display = n<total-1 ? '' : 'none';
   $('#submitBtn').style.display = n===total-1 ? '' : 'none';
   refreshConditional();
-  if (n === 4) buildReview();
+  if (n === total-1) buildReview();
   if (scroll) $('#apply').scrollIntoView({behavior:'smooth'});
 }
 $('#nextBtn').addEventListener('click', () => go(cur+1));
@@ -1028,7 +934,6 @@ function collect(){
     else if (el.type==='checkbox') data[el.name] = el.checked;
     else data[el.name] = el.value;
   });
-  data.sameAddr = $('#sameAddr').checked;
   return data;
 }
 let saveTimer;
@@ -1058,7 +963,6 @@ form.addEventListener('input', save); form.addEventListener('change', save);
       else el.value = v;
     });
   });
-  if (d.sameAddr){ $('#sameAddr').checked = true; $('#addrHome').readOnly = true; }
   $$('[data-essay]').forEach(updateCounter);
   refreshConditional();
   const t = new Date(raw.t);
@@ -1073,9 +977,9 @@ function summary(){
   const id = v('identity'); const idx = id ? parseInt(id)-1 : -1;
   const idSub = idx>=0 ? v('identitySub'+idx) : '';
   const female = v('gender')==='女';
-  let mil = female ? '（女性免填）' : [v('birthGroup'), v('military')].filter(Boolean).join('／');
-  if (!female && v('military')==='現役' && v('dischargeDate')) mil += `（預計退伍：${v('dischargeDate')}）`;
-  if (!female && v('militaryNote') && /體位判定中|其他/.test(v('military'))) mil += `：${v('militaryNote')}`;
+  let mil = female ? '（女性免填）' : v('military');
+  if (!female && v('military')==='現役中' && v('dischargeDate')) mil += `（預計退伍：${v('dischargeDate')}）`;
+  if (!female && v('military')==='已收到入伍通知' && v('enlistDate')) mil += `（預計入伍：${v('enlistDate')}）`;
   const rel = v('relative')==='有' ? `有｜關係：${v('relRelation')}　親等：${v('relDegree')}　單位：${v('relUnit')}　姓名：${v('relName')}` : v('relative');
   const person = (n,j,o) => [v(n), v(j)&&('職業：'+v(j)), v(o)&&('服務單位：'+v(o))].filter(Boolean).join('　') || '—';
   return {
@@ -1083,22 +987,21 @@ function summary(){
       ['基本資料', 0, [
         ['應徵科別','一般科PGY醫師'], ['姓名', `${v('nameZh')}（${v('nameEn')}）`], ['性別', v('gender')], ['婚姻', v('marital')],
         ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', v('birthplace')],
-        ['身分證字號', v('idNo').toUpperCase()], ['通訊地址', v('addrMail')], ['戶籍地址', v('addrHome')],
+        ['通訊地址', v('addrMail')],
         ['連絡電話', v('telContact')||'—'], ['戶籍電話', v('telHome')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
+        ['兵役狀況', mil], ['報考身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
+        ['甄選時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : ''],
         ['照片', photoFile ? `${photoFile.name}（${fmtSize(photoFile.size)}）` : '尚未上傳']
       ]],
-      ['家庭與學歷', 1, [
+      ['學歷與家庭', 1, [
+        ['畢業學校／科系', `${v('school')}　${v('dept')}`],
+        ['畢業年月', v('gradY') ? `${v('gradY')} 年 ${v('gradM')} 月` : ''], ['年制', v('years') && (isNaN(v('years')) ? v('years') : v('years')+' 年制')],
+        ['訓練制度', v('trainType')], ['公費生', v('publicFunded')],
         ['父親', person('fatherName','fatherJob','fatherOrg')], ['母親', person('motherName','motherJob','motherOrg')],
         ...(v('marital')==='已婚' ? [['配偶', person('spouseName','spouseJob','spouseOrg')]] : []),
-        ['親屬在本院服務', rel], ['畢業學校／科系', `${v('school')}　${v('dept')}`],
-        ['畢業年月', v('gradY') ? `${v('gradY')} 年 ${v('gradM')} 月` : ''], ['年制', v('years') && (isNaN(v('years')) ? v('years') : v('years')+' 年制')],
-        ['訓練制度', v('trainType')], ['實習醫院', v('internHosp')], ['公費生', v('publicFunded')]
+        ['親屬在本院服務', rel]
       ]],
-      ['兵役、身分與時段', 2, [
-        ['兵役狀況', mil], ['身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
-        ['甄選時段', v('session') ? `116 年 1 月 24 日（日）${v('session')}` : '']
-      ]],
-      ['自傳', 3, [
+      ['自傳', 2, [
         ['實見習醫院／期間', v('bioHosp')], ...essays.map(([k,t]) => [t, v(k)])
       ]]
     ]
@@ -1202,21 +1105,18 @@ function buildPrint(){
       <tr><th>應徵科別</th><td>一般科PGY醫師</td><th>性別</th><td>${v('gender')}</td><td class="pa-photo" rowspan="4">${img}</td></tr>
       <tr><th>姓名</th><td>${v('nameZh')}<br>${v('nameEn')}</td><th>婚姻</th><td>${v('marital')}</td></tr>
       <tr><th>出生日（民國）</th><td>${get(0,'出生日（民國）')}</td><th>出生地</th><td>${v('birthplace')}</td></tr>
-      <tr><th>身分證字號</th><td colspan="3">${get(0,'身分證字號')}</td></tr>
+      <tr><th>甄選時段</th><td colspan="3">${get(0,'甄選時段')}</td></tr>
       <tr><th>通訊地址</th><td colspan="4">${v('addrMail')}</td></tr>
-      <tr><th>戶籍地址</th><td colspan="4">${v('addrHome')}</td></tr>
       <tr><th>連絡電話</th><td>${v('telContact')}</td><th>戶籍電話</th><td colspan="2">${v('telHome')}</td></tr>
       <tr><th>手機</th><td>${v('mobile')}</td><th>E-mail</th><td colspan="2">${v('email')}</td></tr>
+      <tr><th>畢業學校／科系</th><td colspan="2">${get(1,'畢業學校／科系')}</td><th>畢業年月</th><td>${get(1,'畢業年月')}</td></tr>
+      <tr><th>年制／訓練制度</th><td colspan="2">${get(1,'年制')}／${v('trainType')}</td><th>公費生</th><td>${v('publicFunded')}</td></tr>
       <tr><th>父親</th><td colspan="4">${get(1,'父親')}</td></tr>
       <tr><th>母親</th><td colspan="4">${get(1,'母親')}</td></tr>
       <tr><th>配偶</th><td colspan="4">${get(1,'配偶')||'—'}</td></tr>
       <tr><th>親屬在本院服務</th><td colspan="4">${get(1,'親屬在本院服務')}</td></tr>
-      <tr><th>畢業學校／科系</th><td colspan="2">${get(1,'畢業學校／科系')}</td><th>畢業年月</th><td>${get(1,'畢業年月')}</td></tr>
-      <tr><th>年制／訓練制度</th><td colspan="2">${get(1,'年制')}／${v('trainType')}</td><th>公費生</th><td>${v('publicFunded')}</td></tr>
-      <tr><th>實習醫院</th><td colspan="4">${v('internHosp')}</td></tr>
-      <tr><th>兵役狀況</th><td colspan="4">${get(2,'兵役狀況')}</td></tr>
-      <tr><th>身分別</th><td colspan="4">${get(2,'身分別')}</td></tr>
-      <tr><th>甄選時段</th><td colspan="4">${get(2,'甄選時段')}</td></tr>
+      <tr><th>兵役狀況</th><td colspan="4">${get(0,'兵役狀況')}</td></tr>
+      <tr><th>報考身分別</th><td colspan="4">${get(0,'報考身分別')}</td></tr>
       <tr><th>聲明</th><td colspan="4">本人聲明依誠信原則確實填寫資料，並願意接受貴院查證；如有虛偽陳述，願無條件接受取消錄取資格。（已於線上勾選同意）</td></tr>
     </table>
     <div class="pa-meta">報名序號：${escapeHtml(lastSerial)}　列印時間：${new Date().toLocaleString('zh-TW')}</div>

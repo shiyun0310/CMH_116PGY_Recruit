@@ -40,11 +40,11 @@ const SETTINGS = {
 const HEADERS = [
   ['serial', '報名序號'], ['nameZh', '姓名'], ['submittedAt', '送出時間'], ['status', '審核狀態'], ['note', '備註'],
   ['full', '完整報名資料'], ['resume', '履歷自傳表'], ['pdf', '檢附資料'], ['photo', '照片'], ['folder', '資料夾'],
-  ['nameEn', '英文姓名'], ['gender', '性別'], ['marital', '婚姻'], ['birth', '出生日（民國）'], ['birthplace', '出生地'], ['idNo', '身分證字號'],
-  ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['telHome', '戶籍電話'], ['addrMail', '通訊地址'], ['addrHome', '戶籍地址'],
+  ['nameEn', '英文姓名'], ['gender', '性別'], ['marital', '婚姻'], ['birth', '出生日（民國）'], ['birthplace', '出生地'],
+  ['mobile', '手機'], ['email', 'E-mail'], ['telContact', '連絡電話'], ['telHome', '戶籍電話'], ['addrMail', '通訊地址'],
   ['father', '父親'], ['mother', '母親'], ['spouse', '配偶'], ['relative', '親屬在本院服務'],
-  ['school', '畢業學校'], ['dept', '科系'], ['grad', '畢業年月（民國）'], ['years', '年制'], ['trainType', '訓練制度'], ['internHosp', '實習醫院'], ['publicFunded', '公費生'],
-  ['military', '兵役狀況'], ['identity', '身分別'], ['session', '甄選時段'],
+  ['school', '畢業學校'], ['dept', '科系'], ['grad', '畢業年月（民國）'], ['years', '年制'], ['trainType', '訓練制度'], ['publicFunded', '公費生'],
+  ['military', '兵役狀況'], ['identity', '報考身分別'], ['session', '甄選時段'],
   ['bioHosp', '實見習醫院／期間'], ['bioFamily', '家庭狀況及個人興趣及專長'], ['bioClub', '參與學校社團活動及擔任幹部經歷'],
   ['bioIntern', '實習階段之學習心得'], ['bioReason', '選擇本院為 PGY 訓練醫院考量原因'], ['bioFuture', '將來選擇住院醫師訓練醫院、科別及其考量因素'], ['bioSpecial', '特殊事蹟']
 ];
@@ -168,7 +168,7 @@ function finish_(req) {
   const sess = loadSess_(req.token);
   if (!sess.files.photo.fileId || !sess.files.pdf.fileId) throw userError_('檔案尚未上傳完成，請重新按「確認送出報名」。');
   const r = buildRecord_(req.data || {});
-  if (!r.nameZh || !r.idNo || !r.email) throw userError_('必填資料不完整，請檢查後再送出。');
+  if (!r.nameZh || !r.email) throw userError_('必填資料不完整，請檢查後再送出。');
 
   const folder = DriveApp.getFolderById(sess.folderId);
   const photoFile = DriveApp.getFileById(sess.files.photo.fileId);
@@ -191,13 +191,13 @@ function finish_(req) {
     if (sess.test) notes.push('測試資料');
     const last = sh.getLastRow();
     if (last > 1) {
-      const ids = sh.getRange(2, col('idNo'), last - 1, 1).getValues();
-      const serials = sh.getRange(2, col('serial'), last - 1, 1).getValues();
+      // 重複報名：同一 E-mail，或同姓名＋同出生日
+      const get = k => sh.getRange(2, col(k), last - 1, 1).getValues().map(x => String(x[0]).replace(/^'/, ''));
+      const serials = get('serial'), emails = get('email'), names = get('nameZh'), births = get('birth');
       const prev = [];
-      const plain = x => String(x).replace(/^'/, '');
-      ids.forEach((v, i) => {
-        const sn = plain(serials[i][0]);
-        if (plain(v[0]).toUpperCase() === r.idNo && (sess.test || !/^TEST-/.test(sn))) prev.push(sn); // 正式報名不與測試資料比對
+      serials.forEach((sn, i) => {
+        const same = emails[i].toLowerCase() === r.email.toLowerCase() || (names[i] === r.nameZh && births[i] === r.birth);
+        if (same && (sess.test || !/^TEST-/.test(sn))) prev.push(sn); // 正式報名不與測試資料比對
       });
       if (prev.length) notes.push('重複報名（前次：' + prev.join('、') + '）');
     }
@@ -253,10 +253,9 @@ function finish_(req) {
 function buildRecord_(d) {
   const v = k => clean_(d[k], 3000);
   const r = {};
-  ['nameZh', 'nameEn', 'gender', 'marital', 'birthplace', 'mobile', 'email', 'telContact', 'telHome', 'addrMail', 'addrHome',
-    'school', 'dept', 'trainType', 'internHosp', 'publicFunded', 'session', 'bioHosp'].forEach(k => r[k] = v(k));
+  ['nameZh', 'nameEn', 'gender', 'marital', 'birthplace', 'mobile', 'email', 'telContact', 'telHome', 'addrMail',
+    'school', 'dept', 'trainType', 'publicFunded', 'session', 'bioHosp'].forEach(k => r[k] = v(k));
   ESSAYS.forEach(e => r[e[0]] = v(e[0]));
-  r.idNo = v('idNo').toUpperCase();
   r.birth = v('birthY') ? v('birthY') + ' 年 ' + v('birthM') + ' 月 ' + v('birthD') + ' 日' : '';
   r.grad = v('gradY') ? v('gradY') + ' 年 ' + v('gradM') + ' 月' : '';
   r.years = v('years') ? (isNaN(v('years')) ? v('years') : v('years') + ' 年制') : '';
@@ -269,9 +268,9 @@ function buildRecord_(d) {
     : v('relative');
   if (r.gender === '女') r.military = '（女性免填）';
   else {
-    let m = [v('birthGroup'), v('military')].filter(String).join('／');
-    if (v('military') === '現役' && v('dischargeDate')) m += '（預計退伍：' + v('dischargeDate') + '）';
-    if (/體位判定中|其他/.test(v('military')) && v('militaryNote')) m += '：' + v('militaryNote');
+    let m = v('military');
+    if (m === '現役中' && v('dischargeDate')) m += '（預計退伍：' + v('dischargeDate') + '）';
+    if (m === '已收到入伍通知' && v('enlistDate')) m += '（預計入伍：' + v('enlistDate') + '）';
     r.military = m;
   }
   const id = v('identity');
@@ -390,9 +389,7 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
     ['性別／婚姻', dash(r.gender) + '／' + dash(r.marital)],
     ['出生日（民國）', dash(r.birth)],
     ['出生地', dash(r.birthplace)],
-    ['身分證字號', dash(r.idNo)],
     ['通訊地址', dash(r.addrMail)],
-    ['戶籍地址', dash(r.addrHome)],
     ['連絡電話／戶籍電話', dash(r.telContact) + '／' + dash(r.telHome)],
     ['手機', dash(r.mobile)],
     ['E-mail', dash(r.email)],
@@ -403,10 +400,9 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
     ['畢業學校／科系', dash(r.school) + '　' + dash(r.dept)],
     ['畢業年月／年制', dash(r.grad) + '／' + dash(r.years)],
     ['訓練制度', dash(r.trainType)],
-    ['實習醫院', dash(r.internHosp)],
     ['公費生', dash(r.publicFunded)],
     ['兵役狀況', dash(r.military)],
-    ['身分別', dash(r.identity)],
+    ['報考身分別', dash(r.identity)],
     ['甄選時段', r.session ? '116 年 1 月 24 日（日）' + r.session : '—']
   ]);
   styleTable_(t1);
