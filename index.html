@@ -770,9 +770,10 @@ footer b{color:#fff}
 
 <script>
 /* =========================================================
-   設定區：部署時請填入後端收件網址（接收 multipart/form-data）
+   設定區：submitEndpoint 填入 Google Apps Script 部署後的網址（結尾為 /exec）
    - 留空時為「示範模式」：資料不會上傳，僅顯示完成畫面並可列印。
-   - 後端會收到：所有欄位（name 對應）、photo（圖片）、pdf（PDF）、serial（報名序號）
+   - 收件程式見 backend/Code.gs，設定步驟見 backend/README.md
+   - 測試：網址加上 ?test=測試密碼（與 Code.gs 的 TEST_KEY 相同）可在開放前送出測試資料
    ========================================================= */
 const CONFIG = {
   submitEndpoint: '',
@@ -799,7 +800,8 @@ $$('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.
 const openAt = new Date(CONFIG.openAt).getTime();
 const deadline = new Date(CONFIG.deadline).getTime();
 const isClosed = () => Date.now() >= deadline;
-const notOpen = () => Date.now() < openAt;
+const TEST_KEY = new URLSearchParams(location.search).get('test') || '';
+const notOpen = () => !TEST_KEY && Date.now() < openAt;
 let phase = '';
 function setPhase(){
   const ph = isClosed() ? 'closed' : notOpen() ? 'before' : 'open';
@@ -813,7 +815,7 @@ function setPhase(){
     $('#notOpenBanner').classList.add('show');
     sb.disabled = true; sb.lastChild.textContent = '115.12.18 09:00 開放送出';
   } else if (ph === 'open'){
-    $('#statusBadge').textContent = '報名受理中';
+    $('#statusBadge').textContent = TEST_KEY && Date.now() < openAt ? '測試模式' : '報名受理中';
     $('.badge i').style.background = '';
     $('#cdTitle').textContent = '報名截止倒數';
     $('#cdSub').textContent = '截止時間：116 年 1 月 7 日（星期四）17:00';
@@ -1143,6 +1145,30 @@ function makeSerial(){
   return `PGY116-${p(t.getMonth()+1)}${p(t.getDate())}${p(t.getHours())}${p(t.getMinutes())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
 }
 let lastSerial = '';
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function api(payload){
+  const res = await fetch(CONFIG.submitEndpoint, {method:'POST', body: JSON.stringify(Object.assign({testKey: TEST_KEY}, payload))});
+  if (!res.ok) throw new Error('HTTP ' + res.status);
+  const j = await res.json();
+  if (!j.ok){ const e = new Error(j.error || '伺服器錯誤'); e.userMessage = j.error; throw e; }
+  return j;
+}
+async function apiRetry(payload, tries=3){
+  for (let i=1;;i++){
+    try { return await api(payload); }
+    catch(e){ if (e.userMessage || i >= tries) throw e; await sleep(1500*i); }
+  }
+}
+const toB64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+async function uploadFile(token, kind, file, chunk, onProgress){
+  let off = 0;
+  while (off < file.size){
+    const data = await toB64(file.slice(off, off + chunk));
+    const r = await apiRetry({action:'chunk', token, kind, offset: off, data});
+    off = r.done ? file.size : r.received;
+    onProgress(off);
+  }
+}
 form.addEventListener('submit', async e => {
   e.preventDefault();
   if (isClosed()) return toast('報名已截止，無法送出');
@@ -1159,14 +1185,17 @@ form.addEventListener('submit', async e => {
   lastSerial = makeSerial();
   try {
     if (CONFIG.submitEndpoint){
-      const fd = new FormData();
-      Object.entries(collect()).forEach(([k,v]) => fd.append(k, v));
-      fd.append('serial', lastSerial); fd.append('submittedAt', new Date().toISOString());
-      fd.append('photo', photoFile, photoFile.name);
-      fd.append('pdf', pdfFile, pdfFile.name);
-      const res = await fetch(CONFIG.submitEndpoint, {method:'POST', body:fd});
-      if (!res.ok) throw new Error('HTTP ' + res.status);
-      try { const j = await res.clone().json(); if (j && j.serial) lastSerial = j.serial; } catch(_){}
+      const label = btn.lastChild;
+      label.textContent = '準備上傳…';
+      const st = await apiRetry({action:'start', nameZh: $('#nameZh').value,
+        files: {photo: {name: photoFile.name, size: photoFile.size, type: photoFile.type}, pdf: {name: pdfFile.name, size: pdfFile.size, type: 'application/pdf'}}});
+      const totalBytes = photoFile.size + pdfFile.size;
+      const show = done => label.textContent = `上傳中 ${Math.floor(done/totalBytes*100)}%`;
+      await uploadFile(st.token, 'photo', photoFile, st.chunkSize, n => show(n));
+      await uploadFile(st.token, 'pdf', pdfFile, st.chunkSize, n => show(photoFile.size + n));
+      label.textContent = '建立報名資料…';
+      const fin = await apiRetry({action:'finish', token: st.token, data: collect()});
+      lastSerial = fin.serial;
       $('#doneMsg').textContent = '請妥善保存報名序號。教學部將以 E-mail 通知甄試相關事宜；別忘了同時於衛福部一般醫學訓練選配系統完成報名及志願填報。';
     } else {
       await new Promise(r => setTimeout(r, 700));
@@ -1176,9 +1205,9 @@ form.addEventListener('submit', async e => {
     $('#doneModal').classList.add('show');
     localStorage.removeItem(CONFIG.storageKey);
   } catch(err){
-    toast('送出失敗，請確認網路連線後再試一次；若持續失敗請聯絡教學部。');
+    toast(err.userMessage || '送出失敗，請確認網路連線後再試一次；若持續失敗請聯絡教學部。');
     console.error(err);
-  } finally { btn.disabled = notOpen() || isClosed(); btn.classList.remove('loading'); }
+  } finally { btn.disabled = notOpen() || isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
 });
 $('#closeModal').addEventListener('click', () => $('#doneModal').classList.remove('show'));
 
