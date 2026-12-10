@@ -256,6 +256,7 @@ function buildRecord_(d) {
   ['nameZh', 'nameEn', 'gender', 'marital', 'birthplace', 'mobile', 'email', 'telContact', 'addrMail',
     'school', 'dept', 'trainType', 'publicFunded', 'session', 'bioHosp'].forEach(k => r[k] = v(k));
   ESSAYS.forEach(e => r[e[0]] = v(e[0]));
+  if (/國外/.test(r.birthplace) && v('birthplaceOther')) r.birthplace = '國外（' + v('birthplaceOther') + '）';
   r.birth = v('birthY') ? v('birthY') + ' 年 ' + v('birthM') + ' 月 ' + v('birthD') + ' 日' : '';
   r.grad = v('gradY') ? v('gradY') + ' 年 ' + v('gradM') + ' 月' : '';
   r.years = v('years') ? (isNaN(v('years')) ? v('years') : v('years') + ' 年制') : '';

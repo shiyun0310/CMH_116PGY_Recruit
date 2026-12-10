@@ -159,15 +159,19 @@ textarea{resize:vertical;min-height:140px;line-height:1.7}
 .inline select,.inline input{flex:1}
 .inline em{font-style:normal;color:var(--muted);font-size:14px}
 .choices{display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
 .choice{position:relative}
 .choice input{position:absolute;opacity:0;pointer-events:none}
 .choice span{display:inline-block;padding:8px 16px;border:1px solid #c7d6ea;border-radius:999px;cursor:pointer;font-size:14.5px;transition:.15s;background:#fff}
 .choice input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
 .choice input:focus-visible+span{box-shadow:0 0 0 3px rgba(21,101,192,.25)}
-/* 國考狀態：已通過＝綠、未通過＝紅，避免按錯 */
+/* 國考狀態：已取得醫師證書＝藍、已通過＝綠、未通過＝紅，避免按錯 */
 .choice.pos span{border-color:#8fd0a6;background:#eaf8ef;color:#17663a;font-weight:600}
 .choice.pos span::before{content:"✓ "}
 .choice.pos input:checked+span{background:#1e8e4e;border-color:#1e8e4e;color:#fff}
+.choice.cert span{border-color:#9cc3f0;background:#e8f1fc;color:#0d47a1;font-weight:600}
+.choice.cert span::before{content:"✓ "}
+.choice.cert input:checked+span{background:var(--blue);border-color:var(--blue);color:#fff}
 .choice.neg span{border-color:#f0a99b;background:#fdeeea;color:#a3321c;font-weight:600}
 .choice.neg span::before{content:"✕ "}
 .choice.neg input:checked+span{background:#d0452b;border-color:#d0452b;color:#fff}
@@ -459,6 +463,7 @@ footer b{color:#fff}
                 </div><div class="err">請選擇完整出生日期</div></div>
 
               <div class="f s4"><label class="lb" for="birthplace">出生地（縣市）<span class="req">*</span></label><select id="birthplace" name="birthplace" required></select><div class="err">請選擇出生地</div></div>
+              <div class="f s8" id="birthplaceOtherF" hidden><label class="lb" for="birthplaceOther">國外出生地（國家／城市）<span class="req">*</span></label><input type="text" id="birthplaceOther" name="birthplaceOther" required maxlength="60" placeholder="例：美國 洛杉磯"><div class="err">請填寫國外出生地</div></div>
             </div>
           </fieldset>
 
@@ -760,7 +765,7 @@ function fillDays(){
   if (cur && +cur<=n) $('#birthD').value = cur;
 }
 fillDays(); $('#birthY').addEventListener('change', fillDays); $('#birthM').addEventListener('change', fillDays);
-const cities = ['臺北市','新北市','桃園市','臺中市','臺南市','高雄市','基隆市','新竹市','嘉義市','新竹縣','苗栗縣','彰化縣','南投縣','雲林縣','嘉義縣','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣','其他（國外）'];
+const cities = ['臺北市','新北市','桃園市','臺中市','臺南市','高雄市','基隆市','新竹市','嘉義市','新竹縣','苗栗縣','彰化縣','南投縣','雲林縣','嘉義縣','屏東縣','宜蘭縣','花蓮縣','臺東縣','澎湖縣','金門縣','連江縣','國外'];
 $('#birthplace').innerHTML = '<option value="">請選擇</option>' + cities.map(c=>opt(c)).join('');
 
 /* ---------- 身分別 ---------- */
@@ -774,7 +779,7 @@ const identities = [
 $('#identityList').innerHTML = identities.map(([t, subs], i) => `
   <div class="idgroup" data-i="${i}">
     <label><input type="radio" class="big" name="identity" value="${i+1}. ${t}"> ${i+1}. ${t}</label>
-    <div class="subs choices">${subs.map(s=>`<label class="choice${/^未/.test(s) ? ' neg' : /^已/.test(s) ? ' pos' : ''}"><input type="radio" name="identitySub${i}" value="${s}"><span>${s}</span></label>`).join('')}</div>
+    <div class="subs choices">${subs.map(s=>`<label class="choice${/^未/.test(s) ? ' neg' : /^已取得/.test(s) ? ' cert' : /^已/.test(s) ? ' pos' : ''}"><input type="radio" name="identitySub${i}" value="${s}"><span>${s}</span></label>`).join('')}</div>
   </div>`).join('');
 
 /* ---------- 自傳題目 ---------- */
@@ -807,6 +812,7 @@ const radioVal = n => (form.querySelector(`input[name="${n}"]:checked`)||{}).val
 function refreshConditional(){
   $('#spouseRow').classList.toggle('show', radioVal('marital')==='已婚');
   $('#relativeRow').classList.toggle('show', radioVal('relative')==='有');
+  $('#birthplaceOtherF').hidden = $('#birthplace').value !== '國外';
   const mil = radioVal('military');
   $('#dischargeRow').classList.toggle('show', mil==='現役中');
   $('#enlistRow').classList.toggle('show', mil==='已收到入伍通知');
@@ -832,6 +838,7 @@ function validateStep(i){
   let ok = true;
   const visible = el => {
     const c = el.closest('.cond'); if (c && !c.classList.contains('show')) return false;
+    if (el.closest('[hidden]')) return false;
     if (el.closest('#militaryBox') && radioVal('gender')==='女') return false;
     return true;
   };
@@ -981,6 +988,7 @@ function summary(){
   const id = v('identity'); const idx = id ? parseInt(id)-1 : -1;
   const idSub = idx>=0 ? v('identitySub'+idx) : '';
   const female = v('gender')==='女';
+  const bp = v('birthplace')==='國外' ? `國外（${v('birthplaceOther')}）` : v('birthplace');
   let mil = female ? '（女性免填）' : v('military');
   if (!female && v('military')==='現役中' && v('dischargeDate')) mil += `（預計退伍：${v('dischargeDate')}）`;
   if (!female && v('military')==='已收到入伍通知' && v('enlistDate')) mil += `（預計入伍：${v('enlistDate')}）`;
@@ -990,7 +998,7 @@ function summary(){
     d, sections: [
       ['基本資料', 0, [
         ['姓名', `${v('nameZh')}（${v('nameEn')}）`], ['性別', v('gender')], ['婚姻', v('marital')],
-        ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', v('birthplace')],
+        ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', bp],
         ['通訊地址', v('addrMail')],
         ['連絡電話', v('telContact')||'—'], ['手機', v('mobile')], ['E-mail', v('email')],
         ['兵役狀況', mil], ['報考身分別', id ? `${id}：${idSub}${idSub==='其他' && v('identityOther') ? '（'+v('identityOther')+'）' : ''}` : ''],
@@ -1108,7 +1116,7 @@ function buildPrint(){
     <table class="pa-tb">
       <tr><th>姓名</th><td>${v('nameZh')}<br>${v('nameEn')}</td><th>性別</th><td>${v('gender')}</td><td class="pa-photo" rowspan="4">${img}</td></tr>
       <tr><th>出生日（民國）</th><td>${get(0,'出生日（民國）')}</td><th>婚姻</th><td>${v('marital')}</td></tr>
-      <tr><th>出生地</th><td>${v('birthplace')}</td><th>手機</th><td>${v('mobile')}</td></tr>
+      <tr><th>出生地</th><td>${get(0,'出生地')}</td><th>手機</th><td>${v('mobile')}</td></tr>
       <tr><th>甄選時段</th><td colspan="3">${get(0,'甄選時段')}</td></tr>
       <tr><th>通訊地址</th><td colspan="4">${v('addrMail')}</td></tr>
       <tr><th>連絡電話</th><td>${v('telContact')}</td><th>E-mail</th><td colspan="2">${v('email')}</td></tr>
