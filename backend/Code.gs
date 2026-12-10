@@ -12,7 +12,7 @@
  */
 
 const SETTINGS = {
-  ADMIN_EMAIL: '',                       // 新報名通知信收件者，可填多個（以逗號分隔）；留空則不寄
+  ADMIN_EMAIL: '',                       // 新報名通知教學部：目前不寄（如日後需要，填入信箱即可）
   SEND_APPLICANT_CONFIRMATION: true,     // 是否寄「報名完成確認信」給報名者
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
