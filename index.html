@@ -1036,9 +1036,12 @@ function buildReview(){
 }
 
 /* ---------- 送出 ---------- */
+// 報名序號：英文姓氏首字母＋出生月份 2 碼＋手機末 2 碼＋E＋流水號（正式序號由後端依送出順序產生）
 function makeSerial(){
-  const t = new Date(); const p = n => String(n).padStart(2,'0');
-  return `PGY116-${p(t.getMonth()+1)}${p(t.getDate())}${p(t.getHours())}${p(t.getMinutes())}-${Math.random().toString(36).slice(2,6).toUpperCase()}`;
+  const letter = (($('#nameEn').value.toUpperCase().match(/[A-Z]/)) || ['X'])[0];
+  const month = String(+$('#birthM').value || 0).padStart(2,'0');
+  const tail = $('#mobile').value.replace(/\D/g,'').padStart(2,'0').slice(-2);
+  return `${letter}${month}${tail}E${String(Math.floor(Math.random()*1000)).padStart(3,'0')}`;
 }
 let lastSerial = '';
 const sleep = ms => new Promise(r => setTimeout(r, ms));

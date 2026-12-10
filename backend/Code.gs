@@ -26,7 +26,6 @@ const SETTINGS = {
 
   SHEET_NAME: '報名總表',
   ROOT_FOLDER_NAME: '116 PGY 報名資料',
-  SERIAL_PREFIX: 'PGY116-',
   PHOTO_MAX_MB: 5,
   PDF_MAX_MB: 50,
   CHUNK_BYTES: 4 * 1024 * 1024,          // 每段上傳大小（須為 256KB 的倍數）
@@ -185,7 +184,7 @@ function finish_(req) {
     const key = sess.test ? 'testCounter' : 'serialCounter';
     const n = Number(props.getProperty(key) || 0) + 1;
     props.setProperty(key, String(n));
-    r.serial = (sess.test ? 'TEST-' : SETTINGS.SERIAL_PREFIX) + ('00' + n).slice(-3);
+    r.serial = (sess.test ? 'TEST-' : '') + serialBase_(req.data || {}) + ('00' + n).slice(-3);
 
     const notes = [];
     if (sess.test) notes.push('測試資料');
@@ -250,6 +249,15 @@ function finish_(req) {
 /* =========================================================
    資料整理
    ========================================================= */
+// 報名序號前段：英文姓氏第一個字母＋出生月份（2 碼）＋手機末 2 碼＋E，例：W0278E
+// 後面再接依送出順序的流水號 001、002…，完整序號例：W0278E001
+function serialBase_(d) {
+  const letter = (String(d.nameEn || '').toUpperCase().match(/[A-Z]/) || ['X'])[0];
+  const month = ('0' + (parseInt(d.birthM, 10) || 0)).slice(-2);
+  const tail = ('00' + String(d.mobile || '').replace(/\D/g, '')).slice(-2);
+  return letter + month + tail + 'E';
+}
+
 function buildRecord_(d) {
   const v = k => clean_(d[k], 3000);
   const r = {};
