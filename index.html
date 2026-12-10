@@ -758,7 +758,7 @@ footer b{color:#fff}
     <h3 id="doneTitle">報名資料已送出</h3>
     <div>您的報名序號</div>
     <div class="sn" id="serialNo"></div>
-    <p id="doneMsg">請妥善保存報名序號。教學部將以 E-mail 通知甄試相關事宜；別忘了同時於衛福部一般醫學訓練選配系統完成報名及志願填報。</p>
+    <p id="doneMsg">本平台不另寄確認信，請截圖保存報名序號，並可點「下載／列印履歷自傳表」留存。別忘了同時於衛福部一般醫學訓練選配系統完成報名。</p>
     <div class="acts">
       <button class="btn btn-outline" type="button" id="printBtn">下載／列印履歷自傳表</button>
       <button class="btn btn-primary" type="button" id="closeModal">完成</button>
@@ -1196,7 +1196,7 @@ form.addEventListener('submit', async e => {
       label.textContent = '建立報名資料…';
       const fin = await apiRetry({action:'finish', token: st.token, data: collect()});
       lastSerial = fin.serial;
-      $('#doneMsg').textContent = '請妥善保存報名序號。教學部將以 E-mail 通知甄試相關事宜；別忘了同時於衛福部一般醫學訓練選配系統完成報名及志願填報。';
+      $('#doneMsg').textContent = '本平台不另寄確認信，請截圖保存報名序號，並可點「下載／列印履歷自傳表」留存。別忘了同時於衛福部一般醫學訓練選配系統完成報名。';
     } else {
       await new Promise(r => setTimeout(r, 700));
       $('#doneMsg').textContent = '（示範模式：尚未設定後端收件網址，資料未實際上傳。）您可下載履歷自傳表確認版面。';
