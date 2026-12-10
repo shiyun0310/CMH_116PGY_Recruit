@@ -596,10 +596,17 @@ function sheet_() {
 function rootFolder_() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('rootFolderId');
-  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* 已被刪除則重建 */ } }
-  const f = DriveApp.createFolder(SETTINGS.ROOT_FOLDER_NAME);
-  props.setProperty('rootFolderId', f.getId());
-  return f;
+  if (id) { try { const f0 = DriveApp.getFolderById(id); if (!f0.isTrashed()) return f0; } catch (e) { /* 已被刪除則重建 */ } }
+  const lock = LockService.getDocumentLock();   // 避免同時執行時重複建立資料夾
+  lock.waitLock(20000);
+  try {
+    const again = props.getProperty('rootFolderId');
+    if (again && again !== id) return DriveApp.getFolderById(again);
+    const same = DriveApp.getRootFolder().getFoldersByName(SETTINGS.ROOT_FOLDER_NAME);
+    const f = same.hasNext() ? same.next() : DriveApp.createFolder(SETTINGS.ROOT_FOLDER_NAME);
+    props.setProperty('rootFolderId', f.getId());
+    return f;
+  } finally { lock.releaseLock(); }
 }
 
 function createSession_(folderId, name, mime, size) {
