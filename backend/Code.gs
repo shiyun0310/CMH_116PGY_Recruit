@@ -591,7 +591,7 @@ function sendMails_(r, folder, resumeFile) {
         row('甄試日期', '116 年 1 月 24 日（星期日）') + row('甄試時段', r.session) + row('送出時間', when) +
         '</table>' +
         '<div style="margin:18px 0 0;padding:12px 14px;border-radius:8px;background:#fff7e6;border-left:4px solid #f0a020;color:#7a4a00;font-size:14px">' +
-        '<b>重要提醒：</b>申請人須同時於衛生福利部一般醫學訓練選配系統（<a href="https://match.mohw.gov.tw/Login" style="color:#1565c0">match.mohw.gov.tw</a>）完成報名及志願填報，才算完成甄試報名。</div>' +
+        '<b>重要提醒：</b>申請人須同時於衛生福利部一般醫學訓練選配系統（<a href="https://match.mohw.gov.tw/Login" style="color:#1565c0">match.mohw.gov.tw</a>）完成報名，才算完成甄試報名。</div>' +
         '<p style="margin:16px 0 0;font-size:14px;color:#3a4a5e">甄試相關通知將寄送至本信箱，請留意收信。如有任何問題，請聯絡' + esc(SETTINGS.CONTACT) + '。</p>' +
         '<p style="margin:16px 0 0">奇美醫院 教學部 敬上</p></div>' +
         '<div style="padding:12px 24px;background:#f7fafe;color:#8a99ad;font-size:12px;border-top:1px solid #e3ecf7">本信件由系統自動寄出。若您未曾報名，請忽略本信或與教學部聯繫。</div>' +
