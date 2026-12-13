@@ -18,6 +18,7 @@ const SETTINGS = {
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
 
+  OPEN_AT: '2026-12-18T09:00:00+08:00',  // 開放填寫：115/12/18（五）09:00
   DEADLINE: '2027-01-14T17:00:00+08:00', // 院內履歷收件截止：116/01/14（四）17:00
   GRACE_MINUTES: 60,                     // 截止前已開始上傳者，允許完成上傳的寬限時間
 
@@ -168,6 +169,7 @@ function finish_(req) {
   if (!sess.files.photo.fileId || !sess.files.pdf.fileId) throw userError_('檔案尚未上傳完成，請重新按「確認送出報名」。');
   const r = buildRecord_(req.data || {});
   if (!r.nameZh || !r.email) throw userError_('必填資料不完整，請檢查後再送出。');
+  if (!(req.data || {}).mohwDone) throw userError_('請先至衛生福利部一般醫學訓練選配系統完成報名，並勾選「本人已於衛福部選配系統完成報名」。');
 
   const folder = DriveApp.getFolderById(sess.folderId);
   const photoFile = DriveApp.getFileById(sess.files.photo.fileId);
@@ -688,6 +690,7 @@ function createSession_(folderId, name, mime, size) {
 function checkWindow_(req, allowGrace) {
   if (isTest_(req)) return;
   const now = Date.now();
+  if (now < new Date(SETTINGS.OPEN_AT).getTime()) throw userError_('履歷填寫尚未開放，將於 115 年 12 月 18 日（星期五）09:00 開放。');
   const end = new Date(SETTINGS.DEADLINE).getTime() + (allowGrace ? SETTINGS.GRACE_MINUTES * 60000 : 0);
   if (now >= end) throw userError_('院內履歷收件已於 116 年 1 月 14 日（星期四）17:00 截止。');
 }

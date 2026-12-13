@@ -237,6 +237,11 @@ input[type=radio].big,input[type=checkbox].big{width:18px;height:18px;accent-col
 .save-state{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:6px}
 .save-state i{width:8px;height:8px;border-radius:50%;background:var(--ok)}
 .closed-banner{display:none;margin-bottom:20px}
+.mohw-f{margin:0 0 26px}
+.mohw{display:flex;gap:14px;align-items:flex-start;padding:18px 20px;border:2px solid #d32f2f;border-radius:12px;background:#fdecec;color:#c62828;font-weight:800;font-size:18px;cursor:pointer;line-height:1.5}
+.mohw input{margin-top:5px;accent-color:#d32f2f;flex:none}
+.mohw small{display:block;margin-top:4px;font-size:14px;font-weight:500;color:#8a1f1f}
+.mohw-f.invalid .mohw{box-shadow:0 0 0 3px rgba(211,47,47,.25)}
 .closed-banner.show{display:block}
 
 /* faq + contact */
@@ -444,10 +449,11 @@ footer b{color:#fff}
   <div class="container">
     <div class="sec-head">
       <h2>履歷資料填寫</h2>
-      <p class="open-time">履歷填寫開放時間：115.12.18（五）09:00 ～ 116.01.14（四）17:00</p>
+      <p class="open-time">履歷填寫期間：115.12.18（五）09:00 ～ 116.01.14（四）17:00</p>
       <p>可自由切換各步驟，請先瀏覽所有需填寫的內容並事先準備，標示 <span style="color:var(--err)">*</span> 為必填。</p>
     </div>
 
+    <div class="note closed-banner" id="preBanner"><b>目前尚未開放填寫，僅供瀏覽。</b>履歷填寫將於 115 年 12 月 18 日（星期五）09:00 開放，開放前可先切換各步驟瀏覽需填寫的內容並事先準備。</div>
     <div class="note warn closed-banner" id="closedBanner">本院院內履歷收件已於 116 年 1 月 14 日（星期四）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
 
     <form class="form-shell" id="appForm" novalidate autocomplete="on">
@@ -463,6 +469,11 @@ footer b{color:#fff}
       <div class="form-body">
         <!-- ===== Step 1 ===== -->
         <div class="step active" data-step="0">
+          <div class="f s12 mohw-f" id="fMohw">
+            <label class="mohw"><input type="checkbox" class="big" id="mohwDone" name="mohwDone" value="是">
+              <span>本人已於衛生福利部一般醫學訓練選配系統完成報名<small>須先完成衛福部選配系統報名，再填寫本院履歷，兩項程序皆完成始完成本院甄試報名。</small></span></label>
+            <div class="err">請先至衛福部選配系統完成報名，並勾選此項</div>
+          </div>
           <h3>履歷表｜基本資料</h3>
           <p class="hint">請填寫與身分證明文件相符之資料。</p>
 
@@ -740,6 +751,7 @@ footer b{color:#fff}
    ========================================================= */
 const CONFIG = {
   submitEndpoint: 'https://script.google.com/macros/s/AKfycbz65WSEK2WWjXWRehwF4AU9awQ-aT-jvx615nLwfKDwszGbOrfTPzafOvyBFzLZxafLxw/exec',
+  openAt:   '2026-12-18T09:00:00+08:00',   // 民國 115 年 12 月 18 日 09:00 開放填寫（台灣時間）
   deadline: '2027-01-14T17:00:00+08:00',   // 民國 116 年 1 月 14 日 17:00 院內履歷收件截止（台灣時間）
   photoMaxMB: 5,
   pdfMaxMB: 50,
@@ -760,23 +772,34 @@ $$('#nav a').forEach(a => a.addEventListener('click', () => $('#nav').classList.
 
 /* ---------- 倒數 / 截止 ---------- */
 const deadline = new Date(CONFIG.deadline).getTime();
-const isClosed = () => Date.now() >= deadline;
+const openAt = new Date(CONFIG.openAt).getTime();
 const TEST_KEY = new URLSearchParams(location.search).get('test') || '';
+// 測試模式（?test=）不受開放／截止時間限制，方便事先測試；後端仍會驗證測試密碼
+const phase = () => TEST_KEY ? 'open' : Date.now() < openAt ? 'pre' : Date.now() >= deadline ? 'closed' : 'open';
+const isClosed = () => phase() !== 'open';
 if (TEST_KEY) $('#statusBadge').textContent = '測試模式';
+let curPhase = '';
+// 未開放／已截止時仍可切換步驟瀏覽
+const NAV_BTNS = '[data-go],[data-edit],#prevBtn,#nextBtn';
+function applyPhase(p){
+  if (p === curPhase) return; curPhase = p;
+  $('#preBanner').classList.toggle('show', p === 'pre');
+  $('#closedBanner').classList.toggle('show', p === 'closed');
+  if (!TEST_KEY) $('#statusBadge').textContent = p === 'pre' ? '即將開放填寫' : p === 'closed' ? '報名已截止' : '報名受理中';
+  $('.badge i').style.background = p === 'open' ? '' : '#ffb74d';
+  $('#cdTitle').textContent = p === 'pre' ? '距離開放填寫' : '報名截止倒數';
+  $('#cdSub').textContent = p === 'pre' ? '開放時間：115 年 12 月 18 日（星期五）09:00' : '院內履歷收件截止：116 年 1 月 14 日（星期四）17:00';
+  const lock = p !== 'open';
+  $$('input,select,textarea,button', form).forEach(el => { if (!el.matches(NAV_BTNS)) el.disabled = lock; });
+}
 function tick(){
-  if (isClosed()) lockForm();
-  let diff = Math.max(0, deadline - Date.now());
+  const p = phase(); applyPhase(p);
+  let diff = Math.max(0, (p === 'pre' ? openAt : deadline) - Date.now());
   const d = Math.floor(diff/864e5); diff%=864e5;
   const h = Math.floor(diff/36e5); diff%=36e5;
   const m = Math.floor(diff/6e4); const s = Math.floor(diff%6e4/1e3);
   $('#cdD').textContent = d; $('#cdH').textContent = String(h).padStart(2,'0');
   $('#cdM').textContent = String(m).padStart(2,'0'); $('#cdS').textContent = String(s).padStart(2,'0');
-}
-function lockForm(){
-  $('#statusBadge').textContent = '報名已截止';
-  $('.badge i').style.background = '#ffb74d';
-  $('#closedBanner').classList.add('show');
-  $$('input,select,textarea,button', form).forEach(el => el.disabled = true);
 }
 tick(); setInterval(tick, 1000);
 
@@ -891,6 +914,7 @@ function validateStep(i){
     if (!visible(g)) { fieldOf(g).classList.remove('invalid'); return; }
     if (!setInvalid(fieldOf(g), !radioVal(g.dataset.required))) ok = false;
   });
+  if (i === 0 && !setInvalid($('#fMohw'), !$('#mohwDone').checked)) ok = false;
   if (i === 0 && !setInvalid($('#fPhoto'), !photoFile)) ok = false;
   if (i === 0){
     const id = radioVal('identity');
@@ -1025,6 +1049,7 @@ function summary(){
   return {
     d, sections: [
       ['基本資料', 0, [
+        ['衛福部選配系統報名', $('#mohwDone').checked ? '已完成' : ''],
         ['姓名', v('nameZh') && v('nameEn') ? `${v('nameZh')}（${v('nameEn')}）` : v('nameZh')], ['性別', v('gender')], ['婚姻', v('marital')],
         ['出生日（民國）', v('birthY') ? `${v('birthY')} 年 ${v('birthM')} 月 ${v('birthD')} 日` : ''], ['出生地', bp],
         ['通訊地址', v('addrMail')],
@@ -1102,7 +1127,7 @@ async function uploadFile(token, kind, file, chunk, onProgress){
 }
 form.addEventListener('submit', async e => {
   e.preventDefault();
-  if (isClosed()) return toast('報名已截止，無法送出');
+  if (isClosed()) return toast(phase() === 'pre' ? '尚未開放填寫，115.12.18（五）09:00 起開放' : '報名已截止，無法送出');
   const bad = [...Array(total).keys()].filter(k => !validateStep(k));
   if (bad.length){
     go(bad[0], false);
