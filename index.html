@@ -71,6 +71,8 @@ img{max-width:100%}
 .keyinfo li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px dashed var(--line);font-size:14px}
 .keyinfo li span{color:var(--muted)}
 .keyinfo li b{color:var(--navy);text-align:right}
+.cd-note{margin:14px 0 0;padding:12px 14px;border-radius:10px;background:#fff7e6;color:#7a4a00;font-size:13.5px;line-height:1.7}
+.cd-note b{color:#c62828}
 
 /* ---------- sections ---------- */
 section{padding:84px 0}
@@ -366,8 +368,8 @@ footer b{color:#fff}
       </div>
     </div>
     <aside class="countdown-card" aria-label="報名截止倒數">
-      <h3 id="cdTitle">報名截止倒數</h3>
-      <div class="sub" id="cdSub">院內履歷收件截止：116 年 1 月 14 日（星期四）17:00</div>
+      <h3 id="cdTitle">履歷收件截止倒數</h3>
+      <div class="sub" id="cdSub">截止時間：116 年 1 月 14 日（星期四）17:00</div>
       <div class="cd" id="countdown">
         <div><b id="cdD">--</b><small>天</small></div>
         <div><b id="cdH">--</b><small>時</small></div>
@@ -378,6 +380,7 @@ footer b{color:#fff}
         <li><span>甄試日期</span><b>116 年 1 月 24 日（星期日）</b></li>
         <li><span>報名方式</span><b>線上報名，恕不收紙本</b></li>
       </ul>
+      <p class="cd-note">申請人須於 <b>116.01.07（四）17:00</b> 前至衛福部一般醫學訓練選配系統完成報名，再至奇美醫院甄試報名平台填寫院內履歷，兩項程序皆完成後，始完成本院甄試報名。</p>
     </aside>
   </div>
 </div>
@@ -787,14 +790,12 @@ function applyPhase(p){
   $('#closedBanner').classList.toggle('show', p === 'closed');
   if (!TEST_KEY) $('#statusBadge').textContent = p === 'pre' ? '即將開放填寫' : p === 'closed' ? '報名已截止' : '報名受理中';
   $('.badge i').style.background = p === 'open' ? '' : '#ffb74d';
-  $('#cdTitle').textContent = p === 'pre' ? '距離開放填寫' : '報名截止倒數';
-  $('#cdSub').textContent = p === 'pre' ? '開放時間：115 年 12 月 18 日（星期五）09:00' : '院內履歷收件截止：116 年 1 月 14 日（星期四）17:00';
   const lock = p !== 'open';
   $$('input,select,textarea,button', form).forEach(el => { if (!el.matches(NAV_BTNS)) el.disabled = lock; });
 }
 function tick(){
   const p = phase(); applyPhase(p);
-  let diff = Math.max(0, (p === 'pre' ? openAt : deadline) - Date.now());
+  let diff = Math.max(0, deadline - Date.now());   // 固定倒數至奇美醫院履歷收件截止
   const d = Math.floor(diff/864e5); diff%=864e5;
   const h = Math.floor(diff/36e5); diff%=36e5;
   const m = Math.floor(diff/6e4); const s = Math.floor(diff%6e4/1e3);
