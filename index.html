@@ -93,6 +93,20 @@ section.alt{background:var(--sky-2)}
 .tl h4{margin:0;color:var(--navy);font-size:17px}
 .tl .date{color:var(--blue);font-weight:700;margin:4px 0}
 .tl p{margin:0;color:var(--muted);font-size:14px}
+.tl p a{color:var(--blue);font-weight:600}
+.timeline.t5{grid-template-columns:repeat(5,1fr);gap:16px}
+.timeline.t5::before{left:10%;right:10%}
+.tl .date2{color:var(--blue);font-weight:700;margin:4px 0;line-height:1.35}
+.tl .date2 small{display:block;color:var(--muted);font-weight:500;font-size:12.5px}
+.tl .date2+p{margin-top:6px}
+.sub-h{margin:0 0 16px;color:var(--navy);font-size:20px;display:flex;align-items:center;gap:10px}
+.sub-h::before{content:"";width:5px;height:20px;border-radius:3px;background:var(--blue)}
+.periods{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.period{background:#fff;border:1px solid var(--line);border-radius:14px;padding:18px 22px}
+.period.hl{border-color:var(--blue);background:var(--sky-2)}
+.period .pl{color:var(--muted);font-size:14px;font-weight:600}
+.period .pd{color:var(--navy);font-size:19px;font-weight:800;margin-top:4px}
+.period.hl .pd{color:var(--blue)}
 
 /* qualifications */
 .qual{display:flex;gap:16px}
@@ -275,7 +289,8 @@ footer b{color:#fff}
   .hero .container{grid-template-columns:1fr;padding-top:48px;padding-bottom:56px}
   .grid-4{grid-template-columns:repeat(2,1fr)}
   .grid-3{grid-template-columns:1fr 1fr}
-  .timeline{grid-template-columns:repeat(2,1fr);row-gap:30px}
+  .timeline,.timeline.t5{grid-template-columns:repeat(2,1fr);row-gap:30px}
+  .periods{grid-template-columns:1fr}
   .timeline::before{display:none}
   .contact{grid-template-columns:1fr}
 }
@@ -351,7 +366,7 @@ footer b{color:#fff}
     </div>
     <aside class="countdown-card" aria-label="報名截止倒數">
       <h3 id="cdTitle">報名截止倒數</h3>
-      <div class="sub" id="cdSub">截止時間：116 年 1 月 7 日（星期四）17:00</div>
+      <div class="sub" id="cdSub">院內履歷收件截止：116 年 1 月 14 日（星期四）17:00</div>
       <div class="cd" id="countdown">
         <div><b id="cdD">--</b><small>天</small></div>
         <div><b id="cdH">--</b><small>時</small></div>
@@ -371,13 +386,31 @@ footer b{color:#fff}
   <div class="container">
     <div class="sec-head">
       <h2>甄試重要時程</h2>
-      <p style="max-width:820px"><b style="color:var(--navy)">報名期間：115.12.18（週五）09 時 ～ 116.01.07（週四）17 時</b><br>申請人須透過衛生福利部一般醫學訓練選配系統網站（<a href="https://match.mohw.gov.tw/Login" target="_blank" rel="noopener">match.mohw.gov.tw</a>）報名，並於本平台完成院內履歷填寫才完成甄試報名。</p>
     </div>
-    <div class="timeline">
-      <div class="tl"><div class="dot">1</div><h4>履歷資料填寫</h4><div class="date">115.12.18（五）09:00 起</div><p>於本平台填寫履歷、自傳並上傳照片與 PDF 檢附資料</p></div>
-      <div class="tl hl"><div class="dot">2</div><h4>報名截止</h4><div class="date">116.01.07（四）17:00</div><p>逾期不受理，請提早完成報名</p></div>
-      <div class="tl hl"><div class="dot">3</div><h4>甄試（口試）</h4><div class="date">116.01.24（日）</div><p>口試 100%，可於報名時選擇上午／下午時段</p></div>
-      <div class="tl"><div class="dot">4</div><h4>開始訓練</h4><div class="date">116.08.01</div><p>雙主修應屆生待通過醫師第二階段考試後起訓</p></div>
+
+    <h3 class="sub-h">報名期間</h3>
+    <div class="periods">
+      <div class="period">
+        <div class="pl">衛生福利部一般醫學訓練選配系統報名期間</div>
+        <div class="pd">115.12.18（五）09:00 ～ 116.01.07（四）17:00</div>
+      </div>
+      <div class="period hl">
+        <div class="pl">奇美醫院院內履歷填寫及收件期間</div>
+        <div class="pd">115.12.18（五）09:00 ～ 116.01.14（四）17:00</div>
+      </div>
+    </div>
+    <div class="note warn"><b>報名提醒：</b>申請人須先至衛生福利部一般醫學訓練選配系統完成報名，再至奇美醫院甄試報名平台填寫院內履歷，兩項程序皆完成後，始完成本院甄試報名。</div>
+
+    <h3 class="sub-h" style="margin-top:44px">甄試流程</h3>
+    <div class="timeline t5">
+      <div class="tl"><div class="dot">01</div><h4>衛福部選配系統報名</h4><div class="date">115.12.18（五）09:00 起</div><p>至<a href="https://match.mohw.gov.tw/" target="_blank" rel="noopener">衛生福利部一般醫學訓練選配系統</a>註冊並完成線上報名。</p></div>
+      <div class="tl"><div class="dot">02</div><h4>奇美醫院院內履歷填寫</h4><div class="date">115.12.18（五）09:00 起</div><p>完成衛福部選配系統報名後，至本院甄試報名平台填寫履歷、自傳，並上傳個人照片及相關 PDF 檢附資料。</p></div>
+      <div class="tl hl"><div class="dot">03</div><h4>報名截止</h4>
+        <div class="date2"><small>衛福部選配系統報名截止</small>116.01.07（四）17:00</div>
+        <div class="date2"><small>奇美醫院院內履歷收件截止</small>116.01.14（四）17:00</div>
+        <p>逾期恕不受理，請務必於期限內完成兩項報名程序。</p></div>
+      <div class="tl hl"><div class="dot">04</div><h4>甄試（口試）</h4><div class="date">116.01.24（日）</div><p>甄試成績採口試 100%，申請人可於報名時選擇上午或下午場次。</p></div>
+      <div class="tl"><div class="dot">05</div><h4>開始訓練</h4><div class="date">116.08.01（日）</div><p>中西醫雙主修應屆畢業生，須通過醫師第二階段國家考試後，始得開始訓練。</p></div>
     </div>
   </div>
 </section>
@@ -422,7 +455,7 @@ footer b{color:#fff}
       <p>可自由切換各步驟，請先瀏覽所有需填寫的內容並事先準備，標示 <span style="color:var(--err)">*</span> 為必填。</p>
     </div>
 
-    <div class="note warn closed-banner" id="closedBanner">本年度報名已於 116 年 1 月 7 日（星期四）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
+    <div class="note warn closed-banner" id="closedBanner">本院院內履歷收件已於 116 年 1 月 14 日（星期四）17:00 截止，平台不再受理報名。如有疑問請洽教學部。</div>
 
     <form class="form-shell" id="appForm" novalidate autocomplete="on">
       <div class="stepper" id="stepper" role="tablist">
@@ -714,7 +747,7 @@ footer b{color:#fff}
    ========================================================= */
 const CONFIG = {
   submitEndpoint: 'https://script.google.com/macros/s/AKfycbz65WSEK2WWjXWRehwF4AU9awQ-aT-jvx615nLwfKDwszGbOrfTPzafOvyBFzLZxafLxw/exec',
-  deadline: '2027-01-07T17:00:00+08:00',   // 民國 116 年 1 月 7 日 17:00 截止（台灣時間）
+  deadline: '2027-01-14T17:00:00+08:00',   // 民國 116 年 1 月 14 日 17:00 院內履歷收件截止（台灣時間）
   photoMaxMB: 5,
   pdfMaxMB: 50,
   essayMax: 1200,

@@ -18,7 +18,7 @@ const SETTINGS = {
   REPLY_TO: 'cmhm4240@chimei.org.tw',    // 報名者回覆確認信時寄到哪裡
   SENDER_NAME: '奇美醫院教學部',
 
-  DEADLINE: '2027-01-07T17:00:00+08:00', // 截止：116/01/07（四）17:00
+  DEADLINE: '2027-01-14T17:00:00+08:00', // 院內履歷收件截止：116/01/14（四）17:00
   GRACE_MINUTES: 60,                     // 截止前已開始上傳者，允許完成上傳的寬限時間
 
   TEST_KEY: '',                          // 測試密碼（選填）：建議改在「專案設定 → 指令碼屬性」新增 TEST_KEY，此處留空即可
@@ -689,7 +689,7 @@ function checkWindow_(req, allowGrace) {
   if (isTest_(req)) return;
   const now = Date.now();
   const end = new Date(SETTINGS.DEADLINE).getTime() + (allowGrace ? SETTINGS.GRACE_MINUTES * 60000 : 0);
-  if (now >= end) throw userError_('報名已於 116 年 1 月 7 日（星期四）17:00 截止。');
+  if (now >= end) throw userError_('院內履歷收件已於 116 年 1 月 14 日（星期四）17:00 截止。');
 }
 
 function adminEmail_() { return PropertiesService.getScriptProperties().getProperty('ADMIN_EMAIL') || SETTINGS.ADMIN_EMAIL || ''; }
