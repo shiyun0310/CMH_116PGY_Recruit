@@ -19,7 +19,7 @@ const SETTINGS = {
   SENDER_NAME: '奇美醫院教學部',
 
   OPEN_AT: '2026-12-18T09:00:00+08:00',  // 開放填寫：115/12/18（五）09:00
-  DEADLINE: '2027-01-14T17:00:00+08:00', // 院內履歷收件截止：116/01/14（四）17:00
+  DEADLINE: '2027-01-12T12:00:00+08:00', // 院內履歷收件截止：116/01/12（二）12:00
   GRACE_MINUTES: 60,                     // 截止前已開始上傳者，允許完成上傳的寬限時間
 
   TEST_KEY: '',                          // 測試密碼（選填）：建議改在「專案設定 → 指令碼屬性」新增 TEST_KEY，此處留空即可
@@ -692,7 +692,7 @@ function checkWindow_(req, allowGrace) {
   const now = Date.now();
   if (now < new Date(SETTINGS.OPEN_AT).getTime()) throw userError_('履歷填寫尚未開放，將於 115 年 12 月 18 日（星期五）09:00 開放。');
   const end = new Date(SETTINGS.DEADLINE).getTime() + (allowGrace ? SETTINGS.GRACE_MINUTES * 60000 : 0);
-  if (now >= end) throw userError_('院內履歷收件已於 116 年 1 月 14 日（星期四）17:00 截止。');
+  if (now >= end) throw userError_('院內履歷收件已於 116 年 1 月 12 日（星期二）中午 12:00 截止。');
 }
 
 function adminEmail_() { return PropertiesService.getScriptProperties().getProperty('ADMIN_EMAIL') || SETTINGS.ADMIN_EMAIL || ''; }
