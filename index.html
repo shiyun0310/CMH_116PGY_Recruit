@@ -172,6 +172,9 @@ legend{padding:0 10px;color:var(--blue);font-weight:700;font-size:15px}
 .hosp-row .to{color:var(--muted)}
 .hosp-del{height:42px;border:1px solid #c7d6ea;background:#fff;border-radius:10px;color:var(--muted);cursor:pointer;font-size:18px}
 .hosp-del:hover{color:var(--err);border-color:var(--err)}
+.hosp-none{display:inline-flex;align-items:center;gap:8px;font-size:14.5px;margin:2px 0 10px;cursor:pointer}
+.hosp-none input{width:18px;height:18px;accent-color:var(--blue)}
+#fHosp.none .hosp-head,#fHosp.none #hospRows,#fHosp.none #addHosp{display:none}
 .hosp-add{margin-top:4px;padding:8px 16px;font-size:14px}
 .hosp-head{display:grid;grid-template-columns:minmax(0,1fr) 160px auto 160px 42px;gap:8px;font-size:13px;color:var(--muted);margin-bottom:4px}
 @media (max-width:640px){.hosp-row{grid-template-columns:1fr auto 1fr 42px}.hosp-row .hn{grid-column:1/-1}.hosp-head{display:none}}
@@ -688,6 +691,7 @@ footer b{color:#fff}
             <legend>實見習經歷</legend>
             <div class="row">
               <div class="f s12" id="fHosp"><label class="lb" for="hosp0n">實見習醫院／期間<span class="req">*</span></label>
+                <label class="hosp-none"><input type="checkbox" id="hospNone" name="bioHospNone"> 無實見習經歷</label>
                 <div class="hosp-head"><span>醫院名稱</span><span>起始日期</span><span></span><span>結束日期</span><span></span></div>
                 <div id="hospRows"></div>
                 <button type="button" class="btn btn-outline hosp-add" id="addHosp">＋ 新增一筆</button>
@@ -935,6 +939,9 @@ function hospData(){
   return $$('.hosp-row').map(r => ({h: r.querySelector('.hn').value.trim(), f: r.querySelector('.hf').value, t: r.querySelector('.ht').value}));
 }
 function syncHosp(){
+  const none = $('#hospNone').checked;
+  $('#fHosp').classList.toggle('none', none);
+  if (none){ $('#bioHospRows').value = '[]'; $('#bioHosp').value = '無'; $('#fHosp').classList.remove('invalid'); return; }
   const rows = hospData();
   $('#bioHospRows').value = JSON.stringify(rows.filter(x => x.h || x.f || x.t));
   $('#bioHosp').value = rows.filter(x => x.h).map(x => x.h + ((x.f || x.t) ? `（${rocDate(x.f)}～${rocDate(x.t)}）` : '')).join('；');
@@ -956,16 +963,18 @@ function addHospRow(x = {}){
 }
 function buildHospRows(){
   let rows = []; try { rows = JSON.parse($('#bioHospRows').value || '[]'); } catch(_){}
-  if (!rows.length && $('#bioHosp').value) rows = [{h: $('#bioHosp').value}];   // 舊版暫存
+  if (!rows.length && $('#bioHosp').value && $('#bioHosp').value !== '無') rows = [{h: $('#bioHosp').value}];   // 舊版暫存
   $('#hospRows').innerHTML = '';
   (rows.length ? rows : [{}]).forEach(addHospRow);
   syncHosp();
 }
 $('#addHosp').addEventListener('click', () => { if ($$('.hosp-row').length < 8) addHospRow(); else toast('最多 8 筆'); });
 $('#hospRows').addEventListener('input', syncHosp);
+$('#hospNone').addEventListener('change', syncHosp);
 $('#hospRows').addEventListener('change', syncHosp);
 buildHospRows();
 function hospInvalid(){
+  if ($('#hospNone').checked) return false;
   const rows = hospData().filter(x => x.h || x.f || x.t);
   return !rows.length || rows.some(x => !x.h || !x.f || !x.t || x.t < x.f);
 }
