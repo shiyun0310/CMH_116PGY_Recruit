@@ -31,6 +31,7 @@ const SETTINGS = {
   PDF_MAX_MB: 50,
   CHUNK_BYTES: 4 * 1024 * 1024,          // 每段上傳大小（須為 256KB 的倍數）
   MERGE_MAX_MB: 30,                      // 檢附資料超過此大小就不合併（Apps Script 記憶體有限），改為分開存放
+  TEMPLATE_VERSION: '2026-12-17',       // 公版版本：欄位改版時更新此值，系統會自動以新版公版取代舊的
   TEMPLATE_URL: 'https://raw.githubusercontent.com/shiyun0310/CMH_116PGY_Recruit/main/backend/template/resume-template.docx',
   PDFLIB_URL: 'https://cdn.jsdelivr.net/npm/pdf-lib@1.17.1/dist/pdf-lib.min.js',
   CONTACT: '教學部 陳詩芸 教學行政管理員｜電話 06-2812811 分機 57439｜信箱 cmhm4240@chimei.org.tw'
@@ -357,7 +358,13 @@ function template_() {
   const props = PropertiesService.getScriptProperties();
   const id = props.getProperty('TEMPLATE_DOC_ID');
   if (id) {
-    try { const f = DriveApp.getFileById(id); if (!f.isTrashed()) return f; } catch (e) { /* 已被刪除則重建 */ }
+    let f = null;
+    try { f = DriveApp.getFileById(id); if (f.isTrashed()) f = null; } catch (e) { /* 已被刪除則重建 */ }
+    if (f && props.getProperty('TEMPLATE_VER') === SETTINGS.TEMPLATE_VERSION) return f;
+    if (f) {   // 舊版公版（欄位已不同）：改名後移到垃圾桶（30 天內可還原），再匯入新版
+      f.setName('履歷自傳表公版_舊版_' + Utilities.formatDate(new Date(), 'Asia/Taipei', 'MMdd_HHmm'));
+      f.setTrashed(true);
+    }
   }
   const docx = UrlFetchApp.fetch(SETTINGS.TEMPLATE_URL, { muteHttpExceptions: true });
   if (docx.getResponseCode() !== 200) throw new Error('下載履歷自傳表公版失敗：' + docx.getResponseCode());
@@ -373,6 +380,7 @@ function template_() {
   if (res.getResponseCode() !== 200) throw new Error('建立履歷自傳表公版失敗：' + res.getResponseCode() + ' ' + res.getContentText());
   const newId = JSON.parse(res.getContentText()).id;
   props.setProperty('TEMPLATE_DOC_ID', newId);
+  props.setProperty('TEMPLATE_VER', SETTINGS.TEMPLATE_VERSION);
   return DriveApp.getFileById(newId);
 }
 
