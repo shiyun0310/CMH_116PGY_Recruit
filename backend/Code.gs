@@ -581,7 +581,7 @@ async function processQueue() {
           out.setTitle('116 PGY 甄試報名資料 ' + job.serial + ' ' + job.name);
           const bytes = await out.save();
           const blob = Utilities.newBlob(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)), 'application/pdf',
-            [job.name, job.serial].concat(sessionTag_(job.session)).join('_') + '.pdf');
+            [job.name, job.serial].concat(sessionTag_(job.session), ['完整履歷資料']).join('_') + '.pdf');
           const file = DriveApp.getFolderById(job.folderId).createFile(blob);
           result = link_(file.getUrl());
         }
@@ -678,7 +678,7 @@ function sendMails_(r, folder, resumeFile, which) {   // which：'applicant' 只
         '<div style="margin:20px 0 6px">' + btn(folder.getUrl(), '開啟報名資料夾', true) +
         (resumeFile ? btn(resumeFile.getUrl(), '履歷自傳表 PDF', false) : '') +
         btn(SpreadsheetApp.getActiveSpreadsheet().getUrl(), '報名總表', false) + '</div>' +
-        '<div style="font-size:13px;color:#5b6b80;line-height:1.7">合併檔「姓名_序號_場次.pdf」（履歷自傳表＋檢附資料）約 1～2 分鐘內會產生於同一資料夾。<br>請至報名總表更新「審核狀態」。</div>' +
+        '<div style="font-size:13px;color:#5b6b80;line-height:1.7">合併檔「姓名_序號_場次_完整履歷資料.pdf」（履歷自傳表＋檢附資料）約 1～2 分鐘內會產生於同一資料夾。<br>請至報名總表更新「審核狀態」。</div>' +
         '</div><div style="padding:12px 24px;background:#f7fafe;color:#8a99ad;font-size:12px;border-top:1px solid #e3ecf7">本信件由 116 PGY 甄試報名平台自動寄出，請勿直接回覆。</div>' +
         '</div></div>'
     });
