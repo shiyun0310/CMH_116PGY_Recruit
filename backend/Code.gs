@@ -29,7 +29,7 @@ const SETTINGS = {
   ROOT_FOLDER_NAME: '116 PGY 報名資料',
   PHOTO_MAX_MB: 5,
   PDF_MAX_MB: 50,
-  CHUNK_BYTES: 4 * 1024 * 1024,          // 每段上傳大小（須為 256KB 的倍數）
+  CHUNK_BYTES: 8 * 1024 * 1024,          // 每段上傳大小（須為 256KB 的倍數）
   MERGE_MAX_MB: 30,                      // 檢附資料超過此大小就不合併（Apps Script 記憶體有限），改為分開存放
   TEMPLATE_VERSION: '2026-12-17',       // 公版版本：欄位改版時更新此值，系統會自動以新版公版取代舊的
   TEMPLATE_URL: 'https://raw.githubusercontent.com/shiyun0310/CMH_116PGY_Recruit/main/backend/template/resume-template.docx',
@@ -127,14 +127,17 @@ function start_(req) {
   };
   sess.files.pdf.origName = fileSafe_(clean_(pdf.name, 120));
   saveSess_(token, sess);
+  // 照片與 PDF 各自記錄上傳進度（兩個檔案同時上傳時不會互相覆蓋）
+  ['photo', 'pdf'].forEach(k => saveFile_(token, k, { received: 0, fileId: '' }));
   return { token: token, chunkSize: SETTINGS.CHUNK_BYTES };
 }
 
 /* ---------- 2. 分段上傳 ---------- */
 function chunk_(req) {
   const sess = loadSess_(req.token);
-  const f = sess.files[req.kind];
-  if (!f) throw userError_('檔案類別錯誤。');
+  const meta = sess.files[req.kind];
+  if (!meta) throw userError_('檔案類別錯誤。');
+  const f = Object.assign({}, meta, loadFile_(req.token, req.kind));
   const offset = Number(req.offset);
   if (f.fileId || offset < f.received) return { received: f.received, done: !!f.fileId }; // 重送的片段：已收到，略過
   if (offset !== f.received) throw userError_('上傳順序錯誤，請重新按「確認送出報名」。');
@@ -159,7 +162,7 @@ function chunk_(req) {
   } else {
     throw new Error('上傳片段失敗：' + code + ' ' + res.getContentText());
   }
-  saveSess_(req.token, sess);
+  saveFile_(req.token, req.kind, { received: f.received, fileId: f.fileId });
   return { received: f.received, done: !!f.fileId };
 }
 
@@ -167,6 +170,7 @@ function chunk_(req) {
 function finish_(req) {
   checkWindow_(req, true);
   const sess = loadSess_(req.token);
+  ['photo', 'pdf'].forEach(k => Object.assign(sess.files[k], loadFile_(req.token, k)));
   if (!sess.files.photo.fileId || !sess.files.pdf.fileId) throw userError_('檔案尚未上傳完成，請重新按「確認送出報名」。');
   const r = buildRecord_(req.data || {});
   if (!r.nameZh || !r.email) throw userError_('必填資料不完整，請檢查後再送出。');
@@ -221,31 +225,19 @@ function finish_(req) {
 
   folder.setName(r.serial + '_' + fileSafe_(r.nameZh));
 
-  // 履歷自傳表 PDF（套用公版）
+  // 履歷自傳表 PDF 與合併改由背景工作處理（約 5 分鐘內完成），報名者不必等待
   r.pdfName = sess.files.pdf.origName || pdfFile.getName();
   r.pdfSize = (sess.files.pdf.size / 1048576).toFixed(1) + ' MB';
-  let resumeFile = null;
-  try {
-    resumeFile = makeResumePdf_(r, photoFile.getBlob(), folder);
-    sh.getRange(row, col('resume')).setFormula(link_(resumeFile.getUrl()));
-  } catch (err) {
-    console.error(err && err.stack ? err.stack : err);
-    sh.getRange(row, col('resume')).setValue('產生失敗，請手動處理');
-  }
+  const rec = folder.createFile('_系統處理中（完成後自動刪除）.json', JSON.stringify(r), 'application/json');
+  PropertiesService.getScriptProperties().setProperty('q_' + r.serial, JSON.stringify({
+    serial: r.serial, name: fileSafe_(r.nameZh), folderId: folder.getId(), recId: rec.getId(),
+    photoId: photoFile.getId(), pdfId: pdfFile.getId(), resumeId: '', tries: 0
+  }));
 
-  // 排入背景合併：履歷自傳表 + 檢附資料 → 完整報名資料.pdf
-  if (resumeFile) {
-    PropertiesService.getScriptProperties().setProperty('q_' + r.serial, JSON.stringify({
-      serial: r.serial, name: fileSafe_(r.nameZh), folderId: folder.getId(), resumeId: resumeFile.getId(), pdfId: pdfFile.getId(), tries: 0
-    }));
-  } else {
-    sh.getRange(row, col('full')).setValue('未合併（履歷自傳表產生失敗）');
-  }
+  // 報名完成確認信（寄給報名者）
+  try { sendMails_(r, folder, null, 'applicant'); } catch (err) { console.error(err && err.stack ? err.stack : err); }
 
-  // 通知信
-  try { sendMails_(r, folder, resumeFile); } catch (err) { console.error(err && err.stack ? err.stack : err); }
-
-  CacheService.getScriptCache().remove('s_' + req.token);
+  ['', '_photo', '_pdf'].forEach(x => CacheService.getScriptCache().remove('s_' + req.token + x));
   return { serial: r.serial };
 }
 
@@ -466,6 +458,33 @@ function styleTable_(t) {
    背景合併：履歷自傳表 + 檢附資料 → 完整報名資料.pdf
    （由 setup 建立的定時觸發，每 5 分鐘執行；也可在編輯器手動執行 processQueue）
    ========================================================= */
+// 背景：產生履歷自傳表 PDF、寄管理者通知；成功回傳 true（接著合併），否則 false
+function makeResumeForJob_(job, key, props) {
+  job.rtries = (job.rtries || 0) + 1;
+  props.setProperty(key, JSON.stringify(job));
+  const folder = DriveApp.getFolderById(job.folderId);
+  let rec;
+  try {
+    rec = JSON.parse(DriveApp.getFileById(job.recId).getBlob().getDataAsString());
+    rec.submittedAt = new Date(rec.submittedAt);
+    const resumeFile = makeResumePdf_(rec, DriveApp.getFileById(job.photoId).getBlob(), folder);
+    setCellBySerial_(job.serial, 'resume', link_(resumeFile.getUrl()));
+    try { sendMails_(rec, folder, resumeFile, 'admin'); } catch (e) { console.error(e && e.stack ? e.stack : e); }
+    try { DriveApp.getFileById(job.recId).setTrashed(true); } catch (e) { /* 已刪除 */ }
+    job.resumeId = resumeFile.getId();
+    props.setProperty(key, JSON.stringify(job));
+    return true;
+  } catch (err) {
+    console.error('履歷自傳表產生失敗 ' + job.serial + '：' + (err && err.stack ? err.stack : err));
+    if (job.rtries < 3) return false;
+    setCellBySerial_(job.serial, 'resume', '產生失敗，請手動處理');
+    setCellBySerial_(job.serial, 'full', '未合併（履歷自傳表產生失敗）');
+    if (rec) { try { sendMails_(rec, folder, null, 'admin'); } catch (e) { /* 略過 */ } }
+    props.deleteProperty(key);
+    return false;
+  }
+}
+
 async function processQueue() {
   const lock = LockService.getDocumentLock();          // 與送出報名用的鎖分開，不會卡住報名
   if (!lock.tryLock(1000)) return;
@@ -479,6 +498,7 @@ async function processQueue() {
     for (const k of keys) {
       if (Date.now() - t0 > 4 * 60000) break;           // 留時間給下一輪
       const job = JSON.parse(all[k]);
+      if (!job.resumeId && !makeResumeForJob_(job, k, props)) continue;
       // 先記錄嘗試次數（若執行中途被系統中止，下次仍會計數，不會卡住後面的人）
       job.tries = (job.tries || 0) + 1;
       if (job.tries > 3) {
@@ -545,10 +565,10 @@ function setCellBySerial_(serial, key, value) {
 /* =========================================================
    通知信
    ========================================================= */
-function sendMails_(r, folder, resumeFile) {
+function sendMails_(r, folder, resumeFile, which) {   // which：'applicant' 只寄報名者、'admin' 只寄管理者
   const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const admin = adminEmail_();
-  if (admin) {
+  if (admin && which !== 'applicant') {
     const row = (k, v) => '<tr><td style="padding:9px 14px;background:#f3f8fe;color:#0a2f5c;font-weight:700;width:120px;border-bottom:1px solid #e3ecf7;white-space:nowrap">' + k +
       '</td><td style="padding:9px 14px;color:#1b2a3d;border-bottom:1px solid #e3ecf7">' + (esc(v) || '—') + '</td></tr>';
     const btn = (url, text, solid) => '<a href="' + url + '" style="display:inline-block;margin:0 8px 8px 0;padding:10px 18px;border-radius:8px;text-decoration:none;font-weight:700;font-size:14px;' +
@@ -582,7 +602,7 @@ function sendMails_(r, folder, resumeFile) {
         '</div></div>'
     });
   }
-  if (SETTINGS.SEND_APPLICANT_CONFIRMATION && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
+  if (which !== 'admin' && SETTINGS.SEND_APPLICANT_CONFIRMATION && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email)) {
     const tz = 'Asia/Taipei';
     const when = (Number(Utilities.formatDate(r.submittedAt, tz, 'yyyy')) - 1911) + Utilities.formatDate(r.submittedAt, tz, '/MM/dd HH:mm');
     const row = (k, v) => '<tr><td style="padding:9px 14px;background:#f3f8fe;color:#0a2f5c;font-weight:700;width:110px;border-bottom:1px solid #e3ecf7;white-space:nowrap">' + k +
@@ -707,6 +727,12 @@ function adminEmail_() { return PropertiesService.getScriptProperties().getPrope
 function testKey_() { return PropertiesService.getScriptProperties().getProperty('TEST_KEY') || SETTINGS.TEST_KEY || ''; }
 function isTest_(req) { const k = testKey_(); return !!k && req.testKey === k; }
 function saveSess_(t, s) { CacheService.getScriptCache().put('s_' + t, JSON.stringify(s), 21600); }
+function saveFile_(t, kind, st) { CacheService.getScriptCache().put('s_' + t + '_' + kind, JSON.stringify(st), 21600); }
+function loadFile_(t, kind) {
+  const v = t && CacheService.getScriptCache().get('s_' + t + '_' + kind);
+  if (!v) throw userError_('上傳工作階段已逾時，請重新按「確認送出報名」。');
+  return JSON.parse(v);
+}
 function loadSess_(t) {
   const v = t && CacheService.getScriptCache().get('s_' + t);
   if (!v) throw userError_('上傳工作階段已逾時，請重新按「確認送出報名」。');

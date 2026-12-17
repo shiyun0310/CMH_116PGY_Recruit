@@ -1116,6 +1116,20 @@ async function apiRetry(payload, tries=3){
   }
 }
 const toB64 = blob => new Promise((res, rej) => { const fr = new FileReader(); fr.onload = () => res(String(fr.result).split(',')[1] || ''); fr.onerror = rej; fr.readAsDataURL(blob); });
+// 照片最長邊縮至 900px、轉 JPEG（履歷表上只需小尺寸），失敗則用原檔
+async function shrinkPhoto(file){
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = URL.createObjectURL(file); });
+    const k = Math.min(1, 900 / Math.max(img.naturalWidth, img.naturalHeight));
+    if (k === 1 && file.type === 'image/jpeg' && file.size < 400 * 1024) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * k); c.height = Math.round(img.naturalHeight * k);
+    const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height);
+    const blob = await new Promise(res => c.toBlob(res, 'image/jpeg', 0.9));
+    if (!blob || blob.size >= file.size) return file;
+    return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', {type: 'image/jpeg'});
+  } catch (e) { return file; }
+}
 async function uploadFile(token, kind, file, chunk, onProgress){
   let off = 0;
   while (off < file.size){
@@ -1142,12 +1156,17 @@ form.addEventListener('submit', async e => {
     if (CONFIG.submitEndpoint){
       const label = btn.lastChild;
       label.textContent = '準備上傳…';
+      const photo = await shrinkPhoto(photoFile);   // 先在瀏覽器縮小照片，上傳更快
       const st = await apiRetry({action:'start', nameZh: $('#nameZh').value,
-        files: {photo: {name: photoFile.name, size: photoFile.size, type: photoFile.type}, pdf: {name: pdfFile.name, size: pdfFile.size, type: 'application/pdf'}}});
-      const totalBytes = photoFile.size + pdfFile.size;
-      const show = done => label.textContent = `上傳中 ${Math.floor(done/totalBytes*100)}%`;
-      await uploadFile(st.token, 'photo', photoFile, st.chunkSize, n => show(n));
-      await uploadFile(st.token, 'pdf', pdfFile, st.chunkSize, n => show(photoFile.size + n));
+        files: {photo: {name: photo.name, size: photo.size, type: photo.type}, pdf: {name: pdfFile.name, size: pdfFile.size, type: 'application/pdf'}}});
+      const totalBytes = photo.size + pdfFile.size;
+      const done = {photo: 0, pdf: 0};
+      const show = () => label.textContent = `上傳中 ${Math.floor((done.photo + done.pdf)/totalBytes*100)}%`;
+      // 照片與 PDF 同時上傳
+      await Promise.all([
+        uploadFile(st.token, 'photo', photo, st.chunkSize, n => { done.photo = n; show(); }),
+        uploadFile(st.token, 'pdf', pdfFile, st.chunkSize, n => { done.pdf = n; show(); })
+      ]);
       label.textContent = '建立報名資料…';
       const fin = await apiRetry({action:'finish', token: st.token, data: collect()});
       lastSerial = fin.serial;
