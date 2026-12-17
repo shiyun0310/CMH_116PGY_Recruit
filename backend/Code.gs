@@ -94,6 +94,7 @@ function doPost(e) {
     let out;
     if (req.action === 'start') out = start_(req);
     else if (req.action === 'chunk') out = chunk_(req);
+    else if (req.action === 'status') out = status_(req);
     else if (req.action === 'finish') out = finish_(req);
     else throw userError_('未知的動作');
     return json_(Object.assign({ ok: true }, out));
@@ -117,19 +118,22 @@ function start_(req) {
   const token = Utilities.getUuid();
   const folder = rootFolder_().createFolder('處理中_' + token.slice(0, 8) + '_' + name);
   const ext = photo.type === 'image/png' ? 'png' : 'jpg';
+  const origin = /^https?:\/\/[A-Za-z0-9.-]+(:\d+)?$/.test(String(req.origin || '')) ? String(req.origin) : '';
   const sess = {
     folderId: folder.getId(),
     test: isTest_(req),
     files: {
-      photo: { url: createSession_(folder.getId(), '照片_' + name + '.' + ext, photo.type, photo.size), size: photo.size, mime: photo.type, received: 0, fileId: '' },
-      pdf: { url: createSession_(folder.getId(), '檢附資料_' + name + '.pdf', 'application/pdf', pdf.size), size: pdf.size, mime: 'application/pdf', received: 0, fileId: '' }
+      photo: { url: createSession_(folder.getId(), '照片_' + name + '.' + ext, photo.type, photo.size, origin), size: photo.size, mime: photo.type, received: 0, fileId: '' },
+      pdf: { url: createSession_(folder.getId(), '檢附資料_' + name + '.pdf', 'application/pdf', pdf.size, origin), size: pdf.size, mime: 'application/pdf', received: 0, fileId: '' }
     }
   };
   sess.files.pdf.origName = fileSafe_(clean_(pdf.name, 120));
   saveSess_(token, sess);
   // 照片與 PDF 各自記錄上傳進度（兩個檔案同時上傳時不會互相覆蓋）
   ['photo', 'pdf'].forEach(k => saveFile_(token, k, { received: 0, fileId: '' }));
-  return { token: token, chunkSize: SETTINGS.CHUNK_BYTES };
+  // direct：瀏覽器可直接上傳到雲端硬碟的網址（只能寫入這一個檔案、固定大小）；不通時網頁會改用分段上傳
+  return { token: token, chunkSize: SETTINGS.CHUNK_BYTES,
+    direct: origin ? { photo: sess.files.photo.url, pdf: sess.files.pdf.url } : null };
 }
 
 /* ---------- 2. 分段上傳 ---------- */
@@ -164,6 +168,27 @@ function chunk_(req) {
   }
   saveFile_(req.token, req.kind, { received: f.received, fileId: f.fileId });
   return { received: f.received, done: !!f.fileId };
+}
+
+/* ---------- 2b. 查詢上傳進度（瀏覽器直接上傳後確認是否完成） ---------- */
+function status_(req) {
+  const sess = loadSess_(req.token);
+  const out = {};
+  ['photo', 'pdf'].forEach(k => {
+    const meta = sess.files[k], st = loadFile_(req.token, k);
+    if (!st.fileId) {
+      const res = UrlFetchApp.fetch(meta.url, {
+        method: 'put', headers: { 'Content-Range': 'bytes */' + meta.size }, muteHttpExceptions: true, followRedirects: false
+      });
+      const code = res.getResponseCode();
+      if (code === 200 || code === 201) { st.received = meta.size; st.fileId = JSON.parse(res.getContentText()).id; }
+      else if (code === 308) { const h = res.getAllHeaders(); const range = h['Range'] || h['range']; st.received = range ? Number(String(range).split('-')[1]) + 1 : 0; }
+      else throw new Error('查詢上傳進度失敗：' + code + ' ' + res.getContentText());
+      saveFile_(req.token, k, st);
+    }
+    out[k] = { received: st.received, done: !!st.fileId };
+  });
+  return out;
 }
 
 /* ---------- 3. 完成：寫入試算表、產生履歷自傳表、寄信 ---------- */
@@ -701,14 +726,23 @@ function rootFolder_() {
   } finally { lock.releaseLock(); }
 }
 
-function createSession_(folderId, name, mime, size) {
-  const res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', {
+function createSession_(folderId, name, mime, size, origin) {
+  const headers = { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) };
+  if (origin) headers.Origin = origin;   // 允許報名網頁直接上傳（CORS）
+  const opt = {
     method: 'post',
     contentType: 'application/json; charset=UTF-8',
     payload: JSON.stringify({ name: name, parents: [folderId], mimeType: mime }),
-    headers: { Authorization: 'Bearer ' + ScriptApp.getOAuthToken(), 'X-Upload-Content-Type': mime, 'X-Upload-Content-Length': String(size) },
+    headers: headers,
     muteHttpExceptions: true
-  });
+  };
+  let res;
+  try { res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', opt); }
+  catch (e) {   // 若不允許帶 Origin，改用一般方式（網頁會走分段上傳）
+    if (!origin) throw e;
+    delete headers.Origin;
+    res = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&supportsAllDrives=true', opt);
+  }
   const h = res.getAllHeaders();
   const loc = h['Location'] || h['location'];
   if (res.getResponseCode() !== 200 || !loc) throw new Error('建立上傳工作階段失敗：' + res.getResponseCode() + ' ' + res.getContentText());

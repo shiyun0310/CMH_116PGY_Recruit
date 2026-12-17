@@ -284,6 +284,9 @@ footer b{color:#fff}
 .spinner{width:16px;height:16px;border:2px solid rgba(255,255,255,.4);border-top-color:#fff;border-radius:50%;animation:spin .8s linear infinite;display:none}
 .loading .spinner{display:inline-block}
 @keyframes spin{to{transform:rotate(360deg)}}
+.wait-spin{width:56px;height:56px;border:5px solid var(--sky);border-top-color:var(--blue);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 16px}
+.wait-warn{background:#fdecec;color:#c0392b;font-weight:800;border-radius:10px;padding:10px 12px;margin:12px 0 6px;font-size:15px}
+.wait-prog{font-size:22px;font-weight:800;color:var(--blue);font-variant-numeric:tabular-nums;margin:6px 0}
 
 #printArea{display:none}
 
@@ -741,6 +744,15 @@ footer b{color:#fff}
     </div>
   </div>
 </div>
+<div class="modal" id="waitModal" role="alertdialog" aria-modal="true" aria-labelledby="waitTitle">
+  <div class="box">
+    <div class="wait-spin"></div>
+    <h3 id="waitTitle">報名資料送出中，請稍候…</h3>
+    <div class="wait-prog" id="waitProg">準備上傳…</div>
+    <div class="wait-warn">⚠ 請勿關閉、重新整理或離開此頁面</div>
+    <p>上傳時間依檔案大小與網路速度而定，約需數十秒至數分鐘。<br>完成後畫面將顯示您的<b>報名序號</b>，看到序號才代表報名成功。</p>
+  </div>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 <div id="printArea"></div>
 
@@ -1130,8 +1142,19 @@ async function shrinkPhoto(file){
     return new File([blob], file.name.replace(/\.\w+$/, '') + '.jpg', {type: 'image/jpeg'});
   } catch (e) { return file; }
 }
-async function uploadFile(token, kind, file, chunk, onProgress){
-  let off = 0;
+// 直接上傳整個檔案到雲端硬碟的上傳網址（有進度）；失敗時由呼叫端改用分段上傳
+function directPut(url, file, onProgress){
+  return new Promise((res, rej) => {
+    const x = new XMLHttpRequest();
+    x.open('PUT', url);
+    x.upload.onprogress = e => { if (e.lengthComputable) onProgress(e.loaded); };
+    x.onload = () => (x.status === 200 || x.status === 201) ? res() : rej(new Error('direct ' + x.status));
+    x.onerror = x.onabort = () => rej(new Error('direct failed'));
+    x.send(file);
+  });
+}
+async function uploadFile(token, kind, file, chunk, onProgress, from=0){
+  let off = from;
   while (off < file.size){
     const data = await toB64(file.slice(off, off + chunk));
     const r = await apiRetry({action:'chunk', token, kind, offset: off, data});
@@ -1152,21 +1175,29 @@ form.addEventListener('submit', async e => {
   }
   const btn = $('#submitBtn'); btn.disabled = true; btn.classList.add('loading');
   lastSerial = makeSerial();
+  // 送出期間顯示等待視窗，並在關閉／重新整理頁面時跳出警告
+  const stay = e => { e.preventDefault(); e.returnValue = ''; return ''; };
+  window.addEventListener('beforeunload', stay);
+  $('#waitProg').textContent = '準備上傳…';
+  $('#waitModal').classList.add('show');
   try {
     if (CONFIG.submitEndpoint){
-      const label = btn.lastChild;
+      const btnLabel = btn.lastChild;
+      const label = {set textContent(t){ btnLabel.textContent = t; $('#waitProg').textContent = t; }};
       label.textContent = '準備上傳…';
       const photo = await shrinkPhoto(photoFile);   // 先在瀏覽器縮小照片，上傳更快
-      const st = await apiRetry({action:'start', nameZh: $('#nameZh').value,
+      const st = await apiRetry({action:'start', nameZh: $('#nameZh').value, origin: /^https?:$/.test(location.protocol) ? location.origin : '',
         files: {photo: {name: photo.name, size: photo.size, type: photo.type}, pdf: {name: pdfFile.name, size: pdfFile.size, type: 'application/pdf'}}});
       const totalBytes = photo.size + pdfFile.size;
       const done = {photo: 0, pdf: 0};
       const show = () => label.textContent = `上傳中 ${Math.floor((done.photo + done.pdf)/totalBytes*100)}%`;
-      // 照片與 PDF 同時上傳
-      await Promise.all([
-        uploadFile(st.token, 'photo', photo, st.chunkSize, n => { done.photo = n; show(); }),
-        uploadFile(st.token, 'pdf', pdfFile, st.chunkSize, n => { done.pdf = n; show(); })
-      ]);
+      const files = {photo, pdf: pdfFile};
+      // 1) 先直接上傳到雲端硬碟（最快）；2) 查詢實際收到多少；3) 沒傳完的部分改用分段上傳補齊
+      if (st.direct) await Promise.all(['photo', 'pdf'].map(k => directPut(st.direct[k], files[k], n => { done[k] = n; show(); }).catch(() => {})));
+      let stat = {photo: {received: 0, done: false}, pdf: {received: 0, done: false}};
+      if (st.direct) stat = await apiRetry({action:'status', token: st.token});
+      await Promise.all(['photo', 'pdf'].map(k => stat[k].done ? (done[k] = files[k].size, show())
+        : uploadFile(st.token, k, files[k], st.chunkSize, n => { done[k] = n; show(); }, stat[k].received)));
       label.textContent = '建立報名資料…';
       const fin = await apiRetry({action:'finish', token: st.token, data: collect()});
       lastSerial = fin.serial;
@@ -1181,7 +1212,10 @@ form.addEventListener('submit', async e => {
   } catch(err){
     toast(err.userMessage || `送出失敗：${err.message || '未知錯誤'}。請確認網路連線後再試一次；若持續失敗請聯絡教學部。`, 12000);
     console.error(err);
-  } finally { btn.disabled = isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
+  } finally {
+    window.removeEventListener('beforeunload', stay);
+    $('#waitModal').classList.remove('show');
+    btn.disabled = isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
 });
 // 送出後不保留填寫內容：按「完成」重新載入空白頁面
 $('#closeModal').addEventListener('click', () => { location.replace(location.pathname + location.search); });
