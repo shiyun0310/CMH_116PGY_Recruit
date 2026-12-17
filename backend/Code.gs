@@ -96,6 +96,7 @@ function doPost(e) {
     else if (req.action === 'chunk') out = chunk_(req);
     else if (req.action === 'status') out = status_(req);
     else if (req.action === 'finish') out = finish_(req);
+    else if (req.action === 'lookup') out = lookup_(req);
     else throw userError_('未知的動作');
     return json_(Object.assign({ ok: true }, out));
   } catch (err) {
@@ -605,6 +606,31 @@ function loadPdfLib_() {
   if (res.getResponseCode() !== 200) throw new Error('下載 PDF 合併元件失敗：' + res.getResponseCode());
   (0, eval)(res.getContentText());
   return globalThis.PDFLib;
+}
+
+/* ---------- 報名查詢：序號＋E-mail 相符才回覆，只告知已收件，不回傳填寫內容 ---------- */
+function lookup_(req) {
+  const serial = String(req.serial || '').trim().toUpperCase().slice(0, 20);
+  const email = String(req.email || '').trim().toLowerCase().slice(0, 120);
+  if (!serial || !email) throw userError_('請輸入報名序號及 E-mail。');
+  // 防止大量嘗試：同一序號 10 分鐘內最多查 10 次
+  const cache = CacheService.getScriptCache(), ck = 'lk_' + serial;
+  const n = Number(cache.get(ck) || 0) + 1;
+  cache.put(ck, String(n), 600);
+  if (n > 10) throw userError_('查詢次數過多，請 10 分鐘後再試。');
+  const sh = sheet_(), last = sh.getLastRow();
+  if (last < 2) return { found: false };
+  const col = k => HEADERS.findIndex(h => h[0] === k);
+  const rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
+  const row = rows.find(x => String(x[col('serial')]).replace(/^'/, '').toUpperCase() === serial &&
+    String(x[col('email')]).replace(/^'/, '').trim().toLowerCase() === email);
+  if (!row) return { found: false };
+  const name = String(row[col('nameZh')]).replace(/^'/, '');
+  const chars = [...name];
+  const masked = chars.length <= 1 ? name : chars.length === 2 ? chars[0] + 'Ｏ' : chars[0] + 'Ｏ'.repeat(chars.length - 2) + chars[chars.length - 1];
+  const t = row[col('submittedAt')], tz = 'Asia/Taipei';
+  const time = t instanceof Date ? (Number(Utilities.formatDate(t, tz, 'yyyy')) - 1911) + Utilities.formatDate(t, tz, '.MM.dd HH:mm') : String(t);
+  return { found: true, serial: String(row[col('serial')]).replace(/^'/, ''), name: masked, time: time, session: String(row[col('session')] || '').replace(/^'/, '') };
 }
 
 function setCellBySerial_(serial, key, value) {
