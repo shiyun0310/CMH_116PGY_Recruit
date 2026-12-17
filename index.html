@@ -153,10 +153,11 @@ section.alt{background:var(--sky-2)}
 /* ---------- form ---------- */
 #apply{background:linear-gradient(180deg,var(--sky-2),#fff)}
 .form-shell{background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:var(--shadow-lg);overflow:hidden}
-.stepper{display:flex;background:var(--navy);color:#fff;overflow-x:auto}
-.stepper button{flex:1;min-width:130px;background:none;border:none;color:rgba(255,255,255,.6);font:inherit;font-size:14px;padding:16px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:3px solid transparent;white-space:nowrap}
+.stepper{display:flex;background:var(--sky);color:var(--navy);overflow-x:auto;border-bottom:1px solid #cfe0f5}
+.stepper button{flex:1;min-width:130px;background:none;border:none;color:#4f6787;font:inherit;font-size:14px;padding:16px 10px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px;border-bottom:3px solid transparent;white-space:nowrap}
 .stepper button .n{width:24px;height:24px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;font-size:12px;font-weight:700}
-.stepper button.active{color:#fff;border-bottom-color:#64b5f6;background:rgba(255,255,255,.06)}
+.stepper button.active{color:#fff;font-weight:700;border-bottom-color:#ffb300;background:var(--blue)}
+.stepper button:not(.active):hover{background:#dcebfb;color:var(--navy)}
 .stepper button.has-err .n{background:#ef5350;border-color:#ef5350;color:#fff}
 .progress{height:4px;background:var(--sky)}
 .progress i{display:block;height:100%;background:linear-gradient(90deg,var(--blue),var(--blue-2));width:20%;transition:width .35s}
