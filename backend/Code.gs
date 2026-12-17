@@ -608,22 +608,20 @@ function loadPdfLib_() {
   return globalThis.PDFLib;
 }
 
-/* ---------- 報名查詢：序號＋E-mail 相符才回覆，只告知已收件，不回傳填寫內容 ---------- */
+/* ---------- 報名查詢：依報名序號，只告知已收件，不回傳填寫內容 ---------- */
 function lookup_(req) {
   const serial = String(req.serial || '').trim().toUpperCase().slice(0, 20);
-  const email = String(req.email || '').trim().toLowerCase().slice(0, 120);
-  if (!serial || !email) throw userError_('請輸入報名序號及 E-mail。');
-  // 防止大量嘗試：同一序號 10 分鐘內最多查 10 次
-  const cache = CacheService.getScriptCache(), ck = 'lk_' + serial;
-  const n = Number(cache.get(ck) || 0) + 1;
-  cache.put(ck, String(n), 600);
-  if (n > 10) throw userError_('查詢次數過多，請 10 分鐘後再試。');
+  if (!serial) throw userError_('請輸入報名序號。');
+  // 防止大量嘗試：同一序號 10 分鐘內最多查 10 次；全站每分鐘最多 60 次
+  const cache = CacheService.getScriptCache(), ck = 'lk_' + serial, gk = 'lk_all_' + Math.floor(Date.now() / 60000);
+  const n = Number(cache.get(ck) || 0) + 1, g = Number(cache.get(gk) || 0) + 1;
+  cache.put(ck, String(n), 600); cache.put(gk, String(g), 120);
+  if (n > 10 || g > 60) throw userError_('查詢次數過多，請稍後再試。');
   const sh = sheet_(), last = sh.getLastRow();
   if (last < 2) return { found: false };
   const col = k => HEADERS.findIndex(h => h[0] === k);
   const rows = sh.getRange(2, 1, last - 1, HEADERS.length).getValues();
-  const row = rows.find(x => String(x[col('serial')]).replace(/^'/, '').toUpperCase() === serial &&
-    String(x[col('email')]).replace(/^'/, '').trim().toLowerCase() === email);
+  const row = rows.find(x => String(x[col('serial')]).replace(/^'/, '').toUpperCase() === serial);
   if (!row) return { found: false };
   const name = String(row[col('nameZh')]).replace(/^'/, '');
   const chars = [...name];
