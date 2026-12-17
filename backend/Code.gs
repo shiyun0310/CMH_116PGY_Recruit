@@ -249,6 +249,12 @@ function finish_(req) {
   }
 
   folder.setName(r.serial + '_' + fileSafe_(r.nameZh));
+  // 照片、檢附資料改名：姓名_序號_照片.jpg／姓名_序號_檢附資料.pdf
+  const base = fileBase_(r);
+  try {
+    photoFile.setName(base + '_照片' + ((photoFile.getName().match(/\.[A-Za-z0-9]+$/) || ['.jpg'])[0]));
+    pdfFile.setName(base + '_檢附資料.pdf');
+  } catch (err) { console.error(err && err.stack ? err.stack : err); }
 
   // 履歷自傳表 PDF 與合併改由背景工作處理（約 5 分鐘內完成），報名者不必等待
   r.pdfName = sess.files.pdf.origName || pdfFile.getName();
@@ -256,8 +262,9 @@ function finish_(req) {
   const rec = folder.createFile('_系統處理中（完成後自動刪除）.json', JSON.stringify(r), 'application/json');
   PropertiesService.getScriptProperties().setProperty('q_' + r.serial, JSON.stringify({
     serial: r.serial, name: fileSafe_(r.nameZh), folderId: folder.getId(), recId: rec.getId(),
-    photoId: photoFile.getId(), pdfId: pdfFile.getId(), resumeId: '', tries: 0
+    photoId: photoFile.getId(), pdfId: pdfFile.getId(), resumeId: '', tries: 0, session: r.session || ''
   }));
+  kickQueue_();   // 約 1 分鐘內開始產生履歷自傳表與合併，不必等定時的 5 分鐘
 
   // 報名完成確認信（寄給報名者）
   try { sendMails_(r, folder, null, 'applicant'); } catch (err) { console.error(err && err.stack ? err.stack : err); }
@@ -269,6 +276,27 @@ function finish_(req) {
 /* =========================================================
    資料整理
    ========================================================= */
+// 檔名前段：姓名_序號，例：王大明_W0278E001
+function fileBase_(r) { return fileSafe_(r.nameZh) + '_' + r.serial; }
+// 甄試時段 → 「上午場」「下午場」（未填則不加）
+function sessionTag_(s) {
+  s = String(s || '').trim();
+  if (!s) return [];
+  return [fileSafe_(/場$/.test(s) ? s : s + '場')];
+}
+
+// 送出後排一個「約 1 分鐘後執行」的一次性工作，並確保每 5 分鐘的定時工作存在（萬一沒執行 setup 也能自動補上）
+function kickQueue_() {
+  try {
+    const ts = ScriptApp.getProjectTriggers();
+    if (!ts.some(t => t.getHandlerFunction() === 'processQueue')) ScriptApp.newTrigger('processQueue').timeBased().everyMinutes(5).create();
+    if (!ts.some(t => t.getHandlerFunction() === 'kickQueue')) ScriptApp.newTrigger('kickQueue').timeBased().after(20 * 1000).create();
+  } catch (err) { console.error('排程失敗（仍會由每 5 分鐘的定時工作處理）：' + (err && err.stack ? err.stack : err)); }
+}
+async function kickQueue() {
+  ScriptApp.getProjectTriggers().filter(t => t.getHandlerFunction() === 'kickQueue').forEach(t => ScriptApp.deleteTrigger(t));
+  await processQueue();
+}
 // 報名序號前段：英文姓氏第一個字母＋出生月份（2 碼）＋手機末 2 碼＋E，例：W0278E
 // 後面再接依送出順序的流水號 001、002…，完整序號例：W0278E001
 function serialBase_(d) {
@@ -360,7 +388,7 @@ function makeResumePdf_(r, photoBlob, folder) {
       }
     });
     doc.saveAndClose();
-    const pdf = copy.getAs('application/pdf').setName('履歷自傳表_' + r.serial + '_' + fileSafe_(r.nameZh) + '.pdf');
+    const pdf = copy.getAs('application/pdf').setName(fileBase_(r) + '_履歷自傳表.pdf');
     return folder.createFile(pdf);
   } catch (err) {
     console.error('公版產生失敗，改用簡易版：' + (err && err.stack ? err.stack : err));
@@ -463,7 +491,7 @@ function makeResumePdfBasic_(r, photoBlob, folder) {
 
   doc.saveAndClose();
   const tmp = DriveApp.getFileById(doc.getId());
-  const pdf = tmp.getAs('application/pdf').setName('履歷自傳表_' + fileSafe_(r.nameZh) + '.pdf');
+  const pdf = tmp.getAs('application/pdf').setName(fileBase_(r) + '_履歷自傳表.pdf');
   const file = folder.createFile(pdf);
   tmp.setTrashed(true);
   return file;
@@ -515,12 +543,15 @@ async function processQueue() {
   if (!lock.tryLock(1000)) return;
   try {
     const props = PropertiesService.getScriptProperties();
-    const all = props.getProperties();
-    const keys = Object.keys(all).filter(k => /^q_/.test(k)).sort();
-    if (!keys.length) return;
     const t0 = Date.now();
     let lib = null;
+    const seen = {};
+    for (let round = 0; round < 10; round++) {
+    const all = props.getProperties();
+    const keys = Object.keys(all).filter(k => /^q_/.test(k) && !seen[k]).sort();
+    if (!keys.length || Date.now() - t0 > 4 * 60000) break;
     for (const k of keys) {
+      seen[k] = true;
       if (Date.now() - t0 > 4 * 60000) break;           // 留時間給下一輪
       const job = JSON.parse(all[k]);
       if (!job.resumeId && !makeResumeForJob_(job, k, props)) continue;
@@ -549,7 +580,7 @@ async function processQueue() {
           out.setTitle('116 PGY 甄試報名資料 ' + job.serial + ' ' + job.name);
           const bytes = await out.save();
           const blob = Utilities.newBlob(Array.from(new Int8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength)), 'application/pdf',
-            '完整報名資料_' + job.serial + '_' + job.name + '.pdf');
+            [job.name, job.serial].concat(sessionTag_(job.session)).join('_') + '.pdf');
           const file = DriveApp.getFolderById(job.folderId).createFile(blob);
           result = link_(file.getUrl());
         }
@@ -560,6 +591,7 @@ async function processQueue() {
       }
       setCellBySerial_(job.serial, 'full', result);
       props.deleteProperty(k);
+    }
     }
   } finally {
     lock.releaseLock();
@@ -622,7 +654,7 @@ function sendMails_(r, folder, resumeFile, which) {   // which：'applicant' 只
         '<div style="margin:20px 0 6px">' + btn(folder.getUrl(), '開啟報名資料夾', true) +
         (resumeFile ? btn(resumeFile.getUrl(), '履歷自傳表 PDF', false) : '') +
         btn(SpreadsheetApp.getActiveSpreadsheet().getUrl(), '報名總表', false) + '</div>' +
-        '<div style="font-size:13px;color:#5b6b80;line-height:1.7">「完整報名資料.pdf」（履歷自傳表＋檢附資料）約 5 分鐘內會產生於同一資料夾。<br>請至報名總表更新「審核狀態」。</div>' +
+        '<div style="font-size:13px;color:#5b6b80;line-height:1.7">合併檔「姓名_序號_場次.pdf」（履歷自傳表＋檢附資料）約 1～2 分鐘內會產生於同一資料夾。<br>請至報名總表更新「審核狀態」。</div>' +
         '</div><div style="padding:12px 24px;background:#f7fafe;color:#8a99ad;font-size:12px;border-top:1px solid #e3ecf7">本信件由 116 PGY 甄試報名平台自動寄出，請勿直接回覆。</div>' +
         '</div></div>'
     });
