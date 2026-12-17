@@ -735,9 +735,8 @@ footer b{color:#fff}
     <h3 id="doneTitle">報名資料已送出</h3>
     <div>您的報名序號</div>
     <div class="sn" id="serialNo"></div>
-    <p id="doneMsg">報名完成確認信已寄至您填寫的 E-mail（若未收到，請查看垃圾郵件匣）；建議同時截圖保存報名序號，並可點「下載／列印履歷自傳表」留存。別忘了同時於衛福部一般醫學訓練選配系統完成報名。</p>
+    <p id="doneMsg">報名完成確認信已寄至您填寫的 E-mail（若未收到，請查看垃圾郵件匣）；建議同時截圖保存報名序號。別忘了同時於衛福部一般醫學訓練選配系統完成報名。</p>
     <div class="acts">
-      <button class="btn btn-outline" type="button" id="printBtn">下載／列印履歷自傳表</button>
       <button class="btn btn-primary" type="button" id="closeModal">完成</button>
     </div>
   </div>
@@ -1152,10 +1151,10 @@ form.addEventListener('submit', async e => {
       label.textContent = '建立報名資料…';
       const fin = await apiRetry({action:'finish', token: st.token, data: collect()});
       lastSerial = fin.serial;
-      $('#doneMsg').textContent = '報名完成確認信已寄至您填寫的 E-mail（若未收到，請查看垃圾郵件匣）；建議同時截圖保存報名序號，並可點「下載／列印履歷自傳表」留存。別忘了同時於衛福部一般醫學訓練選配系統完成報名。';
+      $('#doneMsg').textContent = '報名完成確認信已寄至您填寫的 E-mail（若未收到，請查看垃圾郵件匣）；建議同時截圖保存報名序號。別忘了同時於衛福部一般醫學訓練選配系統完成報名。';
     } else {
       await new Promise(r => setTimeout(r, 700));
-      $('#doneMsg').textContent = '（示範模式：尚未設定後端收件網址，資料未實際上傳。）您可下載履歷自傳表確認版面。';
+      $('#doneMsg').textContent = '（示範模式：尚未設定後端收件網址，資料未實際上傳。）';
     }
     $('#serialNo').textContent = lastSerial;
     $('#doneModal').classList.add('show');
@@ -1165,7 +1164,8 @@ form.addEventListener('submit', async e => {
     console.error(err);
   } finally { btn.disabled = isClosed(); btn.classList.remove('loading'); btn.lastChild.textContent = '確認送出報名'; }
 });
-$('#closeModal').addEventListener('click', () => $('#doneModal').classList.remove('show'));
+// 送出後不保留填寫內容：按「完成」重新載入空白頁面
+$('#closeModal').addEventListener('click', () => { location.replace(location.pathname + location.search); });
 
 /* ---------- 列印履歷自傳表 ---------- */
 function buildPrint(){
@@ -1205,7 +1205,7 @@ function buildPrint(){
     <div class="pa-meta">報名序號：${escapeHtml(lastSerial)}</div>
   </div>`;
 }
-$('#printBtn').addEventListener('click', () => { buildPrint(); setTimeout(() => window.print(), 300); });
+
 
 /* ---------- toast ---------- */
 let toastT;
